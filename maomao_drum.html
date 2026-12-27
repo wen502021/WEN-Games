@@ -5,22 +5,29 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="貓貓打羅漢">
     <title>藥師少女的獨語：貓貓打羅漢</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <style>
+        /* =========================================================
+           1. 全域變數與古風藥房／宮廷配色（深翡翠綠、朱紅、暖金）
+        ========================================================= */
         :root {
-            --emerald: #0f5132;
-            --emerald-mid: #1a6b44;
+            --jade-deep: #072216;
+            --jade-dark: #0d3b26;
+            --jade-mid: #1a6b44;
             --vermilion: #c93b2b;
-            --vermilion-dark: #8e2318;
+            --vermilion-dark: #7f1d14;
             --indigo-drum: #1e6091;
-            --indigo-dark: #133c5b;
-            --paper: #f6efe0;
-            --paper-deep: #e8dcc4;
+            --indigo-dark: #103552;
             --gold: #d4a017;
+            --gold-bright: #fde047;
+            --paper: #faf4e6;
+            --paper-deep: #e8dcc4;
             --ink: #2b2118;
             --safe-top: env(safe-area-inset-top, 0px);
             --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
         }
 
         * {
@@ -38,32 +45,53 @@
             overflow: hidden;
             touch-action: manipulation;
             font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", serif;
-            background: radial-gradient(circle at 50% 15%, #236c49 0%, #0d3b26 55%, #072216 100%);
+            background: radial-gradient(circle at 50% 12%, #236c49 0%, var(--jade-dark) 55%, var(--jade-deep) 100%);
             color: var(--ink);
         }
 
-        /* 宣紙質感卡片 */
-        .paper-card {
-            background: linear-gradient(180deg, #faf4e6 0%, #efe4cd 100%);
-            border: 3px solid var(--gold);
-            box-shadow: 0 6px 0 #8a6508, 0 12px 28px rgba(0, 0, 0, 0.42);
+        /* 飄落櫻花花瓣 */
+        #petal-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
         }
 
-        /* 飄落櫻花/花瓣背景 */
         .petal {
-            position: fixed;
+            position: absolute;
             border-radius: 70% 0 70% 0;
-            background: rgba(255, 198, 210, 0.72);
-            pointer-events: none;
-            z-index: 0;
+            background: rgba(255, 198, 210, 0.78);
+            box-shadow: 0 0 6px rgba(255, 182, 193, 0.45);
             animation: petalFall linear infinite;
+            will-change: transform, opacity;
         }
 
         @keyframes petalFall {
-            0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 0; }
-            15% { opacity: 0.85; }
-            85% { opacity: 0.75; }
-            100% { transform: translateY(108dvh) translateX(60px) rotate(360deg); opacity: 0; }
+            0% { transform: translateY(-8vh) translateX(0) rotate(0deg); opacity: 0; }
+            15% { opacity: 0.88; }
+            85% { opacity: 0.78; }
+            100% { transform: translateY(108dvh) translateX(65px) rotate(360deg); opacity: 0; }
+        }
+
+        /* 狂熱模式邊緣發光 */
+        .fever-glow {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 30;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+
+        .fever-glow.active {
+            opacity: 1;
+            animation: feverPulse 0.48s ease-in-out infinite alternate;
+        }
+
+        @keyframes feverPulse {
+            from { box-shadow: inset 0 0 24px 6px rgba(253, 224, 71, 0.68), inset 0 0 46px 12px rgba(201, 59, 43, 0.35); }
+            to { box-shadow: inset 0 0 38px 12px rgba(253, 224, 71, 0.95), inset 0 0 74px 22px rgba(220, 38, 38, 0.56); }
         }
 
         /* 主容器（手機滿版、電腦置中） */
@@ -72,44 +100,258 @@
             z-index: 2;
             width: 100%;
             height: 100dvh;
-            max-width: 520px;
+            max-width: 500px;
             margin: 0 auto;
             display: flex;
             flex-direction: column;
-            padding: calc(8px + var(--safe-top)) 10px calc(12px + var(--safe-bottom)) 10px;
+            padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(10px + var(--safe-left));
             gap: 8px;
         }
 
-        /* 狂熱模式邊框 */
-        .fever-glow {
-            position: fixed;
-            inset: 0;
-            pointer-events: none;
-            z-index: 30;
-            opacity: 0;
-            box-shadow: inset 0 0 28px 8px rgba(255, 196, 61, 0.75), inset 0 0 60px 16px rgba(201, 59, 43, 0.45);
-            transition: opacity 0.25s ease;
-        }
-        .fever-glow.active {
-            opacity: 1;
-            animation: feverPulse 0.5s ease-in-out infinite alternate;
-        }
-        @keyframes feverPulse {
-            from { box-shadow: inset 0 0 22px 6px rgba(255, 196, 61, 0.65), inset 0 0 46px 12px rgba(201, 59, 43, 0.35); }
-            to { box-shadow: inset 0 0 38px 12px rgba(255, 224, 102, 0.92), inset 0 0 70px 20px rgba(220, 38, 38, 0.52); }
+        /* 宣紙金邊質感面板 */
+        .paper-card {
+            background: linear-gradient(180deg, #faf4e6 0%, #ede0c6 100%);
+            border: 3px solid var(--gold);
+            border-radius: 18px;
+            box-shadow: 0 5px 0 #8a6508, 0 10px 24px rgba(0, 0, 0, 0.42);
         }
 
-        /* 貓貓與羅漢對決舞台 */
+        /* =========================================================
+           2. 頂部 HUD 狀態列
+        ========================================================= */
+        .hud {
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .hud-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .hud-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .hud-badge-col {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+            flex-shrink: 0;
+        }
+
+        .hud-sub {
+            font-size: 10px;
+            font-weight: 900;
+            color: #166534;
+        }
+
+        .hud-stage-name {
+            font-size: 14px;
+            font-weight: 900;
+            color: #78350f;
+            white-space: nowrap;
+        }
+
+        .hud-divider {
+            width: 2px;
+            height: 24px;
+            background: rgba(212, 160, 23, 0.45);
+            border-radius: 99px;
+            flex-shrink: 0;
+        }
+
+        .hud-score-col {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+            min-width: 0;
+        }
+
+        .hud-score-line {
+            display: flex;
+            align-items: baseline;
+            gap: 3px;
+        }
+
+        .score-num {
+            font-size: 18px;
+            font-weight: 900;
+            color: #b91c1c;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .target-sep {
+            font-size: 11px;
+            font-weight: 800;
+            color: #78716c;
+        }
+
+        .target-num {
+            font-size: 12px;
+            font-weight: 900;
+            color: #166534;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .combo-col {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            line-height: 1.15;
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+
+        .combo-num {
+            font-size: 16px;
+            font-weight: 900;
+            color: #0f766e;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .hud-btns {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        .mini-btn {
+            background: linear-gradient(180deg, #faf4e6 0%, #e0cfad 100%);
+            border: 2px solid #b59449;
+            color: #3e2c1c;
+            border-radius: 11px;
+            height: 32px;
+            min-width: 32px;
+            padding: 0 8px;
+            font-size: 11px;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 3px 0 #7a6024;
+            cursor: pointer;
+        }
+
+        .mini-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #7a6024;
+        }
+
+        /* 進度條與無盡生命列 */
+        .bars-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .bar-label {
+            font-size: 10px;
+            font-weight: 900;
+            color: #14532d;
+            width: 28px;
+            flex-shrink: 0;
+        }
+
+        .bar-label.fever {
+            color: #b91c1c;
+            animation: blinkText 0.55s infinite alternate;
+        }
+
+        @keyframes blinkText {
+            from { opacity: 1; }
+            to { opacity: 0.45; }
+        }
+
+        .bar-track {
+            flex: 1;
+            height: 9px;
+            background: rgba(120, 113, 108, 0.25);
+            border: 1px solid rgba(120, 113, 108, 0.4);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .bar-fill-goal {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #16a34a 0%, #eab308 100%);
+            transition: width 0.1s linear;
+            border-radius: 999px;
+        }
+
+        .bar-fill-time {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #d97706 0%, #dc2626 100%);
+            transition: width 0.1s linear;
+            border-radius: 999px;
+        }
+
+        .bar-val {
+            font-size: 10px;
+            font-weight: 900;
+            color: #78350f;
+            width: 30px;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            flex-shrink: 0;
+        }
+
+        .infinite-hud-row {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(7, 34, 22, 0.1);
+            border: 1.5px solid rgba(212, 160, 23, 0.5);
+            border-radius: 11px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 900;
+        }
+
+        .infinite-hud-row.show {
+            display: flex;
+        }
+
+        .inf-lv-badge {
+            background: linear-gradient(90deg, #0d3b26 0%, #b91c1c 100%);
+            color: #fef08a;
+            border: 1.5px solid #fde047;
+            padding: 1px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+        }
+
+        /* =========================================================
+           3. 貓貓打羅漢 對決舞台
+        ========================================================= */
         .stage-arena {
             position: relative;
             flex: 1;
-            min-height: 138px;
+            min-height: 145px;
             border-radius: 20px;
             border: 3px solid var(--gold);
             background:
-                radial-gradient(circle at 50% 0%, rgba(255, 240, 200, 0.45) 0%, transparent 60%),
-                linear-gradient(180deg, #f8efd9 0%, #eadbc0 68%, #7f5539 69%, #5c3a21 100%);
-            box-shadow: inset 0 0 24px rgba(139, 94, 52, 0.25), 0 6px 16px rgba(0, 0, 0, 0.35);
+                radial-gradient(circle at 50% 0%, rgba(255, 244, 204, 0.5) 0%, transparent 58%),
+                linear-gradient(180deg, #f8efd9 0%, #e9dabf 68%, #7f5539 69%, #5c3a21 100%);
+            box-shadow: inset 0 0 24px rgba(139, 94, 52, 0.25), 0 6px 16px rgba(0, 0, 0, 0.38);
             overflow: hidden;
             display: flex;
             align-items: flex-end;
@@ -117,83 +359,137 @@
             padding: 0 12px 6px;
         }
 
+        .arena-center-ui {
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            pointer-events: none;
+            text-align: center;
+        }
+
+        .pill-badge {
+            font-size: 11px;
+            font-weight: 900;
+            padding: 2px 11px;
+            border-radius: 999px;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        .badge-fever {
+            background: linear-gradient(90deg, #dc2626, #eab308, #dc2626);
+            color: #fff;
+            animation: blinkText 0.5s infinite alternate;
+        }
+
+        .badge-mood {
+            background: #0d3b26;
+            color: #fef08a;
+            border: 1.5px solid #fde047;
+        }
+
+        .judge-wrap {
+            min-height: 30px;
+            font-size: 22px;
+            font-weight: 900;
+        }
+
+        .judge-pop {
+            display: inline-block;
+            text-shadow: 0 2px 0 #fff, 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 3px 6px rgba(0, 0, 0, 0.28);
+            animation: judgeAnim 0.38s ease-out forwards;
+        }
+
+        @keyframes judgeAnim {
+            0% { transform: scale(0.65); opacity: 0; }
+            35% { transform: scale(1.22); opacity: 1; }
+            100% { transform: scale(1); opacity: 0; }
+        }
+
         .char-box {
-            width: 38%;
-            max-width: 148px;
+            width: 39%;
+            max-width: 152px;
             aspect-ratio: 1 / 1;
             position: relative;
             display: flex;
             align-items: flex-end;
             justify-content: center;
-            transition: transform 0.08s ease-out;
         }
 
-        /* 貓貓揮打動畫 */
         .maomao-strike {
             animation: maomaoSwing 0.18s ease-out;
         }
+
         @keyframes maomaoSwing {
             0% { transform: translateX(0) rotate(0deg) scale(1); }
-            45% { transform: translateX(18px) rotate(12deg) scale(1.06); }
+            45% { transform: translateX(20px) rotate(13deg) scale(1.07); }
             100% { transform: translateX(0) rotate(0deg) scale(1); }
         }
 
-        /* 羅漢被打動畫 */
         .rakan-hit {
             animation: rakanBounce 0.24s ease-out;
         }
+
         @keyframes rakanBounce {
             0% { transform: translateX(0) rotate(0deg) scale(1); }
-            30% { transform: translateX(14px) rotate(14deg) scale(1.12, 0.86); }
+            30% { transform: translateX(15px) rotate(14deg) scale(1.12, 0.86); }
             65% { transform: translateX(-4px) rotate(-6deg) scale(0.95, 1.05); }
             100% { transform: translateX(0) rotate(0deg) scale(1); }
         }
 
-        /* 飛出圍棋子特效 */
         .go-stone-fx {
             position: absolute;
-            width: 14px;
-            height: 14px;
+            width: 13px;
+            height: 13px;
             border-radius: 50%;
             pointer-events: none;
-            z-index: 20;
-            animation: flyStone 0.55s ease-out forwards;
+            z-index: 22;
+            animation: flyStone 0.56s ease-out forwards;
         }
+
         @keyframes flyStone {
             0% { transform: translate(0, 0) scale(1); opacity: 1; }
-            100% { transform: translate(var(--dx), var(--dy)) scale(0.7); opacity: 0; }
+            100% { transform: translate(var(--dx), var(--dy)) scale(0.65); opacity: 0; }
         }
 
-        /* 浮動吐槽文字 */
-        .float-msg {
+        .float-quip {
             position: absolute;
             font-weight: 900;
-            font-size: 16px;
+            font-size: 15px;
+            color: #b91c1c;
+            white-space: nowrap;
             pointer-events: none;
             z-index: 25;
-            white-space: nowrap;
-            text-shadow: 0 2px 0 #fff, 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 3px 6px rgba(0,0,0,0.3);
-            animation: floatUpMsg 0.65s ease-out forwards;
-        }
-        @keyframes floatUpMsg {
-            0% { transform: translate(-50%, 0) scale(0.7); opacity: 1; }
-            25% { transform: translate(-50%, -18px) scale(1.18); opacity: 1; }
-            100% { transform: translate(-50%, -52px) scale(0.95); opacity: 0; }
+            text-shadow: 0 2px 0 #fff, 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff;
+            animation: floatUpQuip 0.68s ease-out forwards;
         }
 
-        /* 橫向太鼓軌道 */
+        @keyframes floatUpQuip {
+            0% { transform: translate(-50%, 0) scale(0.75); opacity: 1; }
+            25% { transform: translate(-50%, -18px) scale(1.15); opacity: 1; }
+            100% { transform: translate(-50%, -50px) scale(0.95); opacity: 0; }
+        }
+
+        /* =========================================================
+           4. 橫向太鼓音符軌道
+        ========================================================= */
         .track-wrap {
             position: relative;
-            height: 78px;
+            height: 80px;
             border-radius: 16px;
-            background: linear-gradient(180deg, #332922 0%, #1f1915 100%);
+            background: linear-gradient(180deg, #332922 0%, #1d1713 100%);
             border: 3px solid var(--gold);
-            box-shadow: inset 0 6px 14px rgba(0,0,0,0.7), 0 4px 12px rgba(0,0,0,0.35);
+            box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.72), 0 4px 12px rgba(0, 0, 0, 0.35);
             overflow: hidden;
             flex-shrink: 0;
         }
 
-        /* 軌道參考線 */
         .track-rail {
             position: absolute;
             top: 50%;
@@ -201,36 +497,36 @@
             right: 0;
             height: 4px;
             transform: translateY(-50%);
-            background: linear-gradient(90deg, rgba(212,160,23,0.15), rgba(212,160,23,0.45), rgba(212,160,23,0.15));
+            background: linear-gradient(90deg, rgba(212, 160, 23, 0.12), rgba(212, 160, 23, 0.45), rgba(212, 160, 23, 0.12));
         }
 
-        /* 左側判定圈 */
         .hit-zone {
             position: absolute;
             left: 16%;
             top: 50%;
             transform: translate(-50%, -50%);
-            width: 56px;
-            height: 56px;
+            width: 58px;
+            height: 58px;
             border-radius: 50%;
-            border: 4px solid #f6efe0;
-            background: radial-gradient(circle, rgba(255,255,255,0.16) 0%, rgba(0,0,0,0.2) 75%);
-            box-shadow: 0 0 12px rgba(246, 239, 224, 0.4);
+            border: 4px solid var(--paper);
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(0, 0, 0, 0.25) 75%);
+            box-shadow: 0 0 12px rgba(250, 244, 230, 0.38);
             z-index: 2;
             transition: transform 0.06s, border-color 0.06s, box-shadow 0.06s;
         }
+
         .hit-zone.flash-don {
             transform: translate(-50%, -50%) scale(1.18);
             border-color: #ff6b57;
             box-shadow: 0 0 22px rgba(201, 59, 43, 0.95);
         }
+
         .hit-zone.flash-ka {
             transform: translate(-50%, -50%) scale(1.18);
             border-color: #60a5fa;
             box-shadow: 0 0 22px rgba(30, 96, 145, 0.95);
         }
 
-        /* 飛行的音符 */
         .note-el {
             position: absolute;
             top: 50%;
@@ -245,176 +541,414 @@
             font-weight: 900;
             font-size: 16px;
             color: #fff;
-            border: 3px solid #faf4e6;
-            box-shadow: 0 3px 8px rgba(0,0,0,0.5), inset 0 2px 4px rgba(255,255,255,0.35);
+            border: 3px solid var(--paper);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.38);
             z-index: 3;
             will-change: left;
         }
+
         .note-don {
-            background: radial-gradient(circle at 35% 30%, #ff7b6b 0%, #c93b2b 58%, #8e2318 100%);
-        }
-        .note-ka {
-            background: radial-gradient(circle at 35% 30%, #60b5f5 0%, #1e6091 58%, #133c5b 100%);
+            background: radial-gradient(circle at 35% 30%, #ff7b6b 0%, var(--vermilion) 58%, var(--vermilion-dark) 100%);
         }
 
-        /* 下方兩顆超好按的觸控大鼓鈕 */
+        .note-ka {
+            background: radial-gradient(circle at 35% 30%, #60b5f5 0%, var(--indigo-drum) 58%, var(--indigo-dark) 100%);
+        }
+
+        /* =========================================================
+           5. 底部兩顆超好按大鼓鈕（手機觸控 + 鍵盤）
+        ========================================================= */
+        .drum-controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
         .drum-btn {
-            position: relative;
             height: 112px;
             border-radius: 24px;
-            border: 4px solid #f6efe0;
+            border: 4px solid var(--paper);
             color: #fff;
             font-weight: 900;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 2px;
+            gap: 3px;
             cursor: pointer;
-            transition: transform 0.06s, box-shadow 0.06s;
             touch-action: manipulation;
+            transition: transform 0.06s, box-shadow 0.06s;
         }
+
         .drum-btn.don {
             background: radial-gradient(circle at 35% 25%, #ff7b6b 0%, var(--vermilion) 58%, var(--vermilion-dark) 100%);
-            box-shadow: 0 7px 0 #5e150e, 0 12px 22px rgba(0,0,0,0.4);
+            box-shadow: 0 7px 0 #5a130c, 0 12px 22px rgba(0, 0, 0, 0.42);
         }
+
         .drum-btn.ka {
             background: radial-gradient(circle at 35% 25%, #5eb0f2 0%, var(--indigo-drum) 58%, var(--indigo-dark) 100%);
-            box-shadow: 0 7px 0 #0c2940, 0 12px 22px rgba(0,0,0,0.4);
+            box-shadow: 0 7px 0 #0a253b, 0 12px 22px rgba(0, 0, 0, 0.42);
         }
+
         .drum-btn:active,
         .drum-btn.pressed {
             transform: translateY(5px) scale(0.97);
         }
+
         .drum-btn.don:active,
         .drum-btn.don.pressed {
-            box-shadow: 0 2px 0 #5e150e, 0 4px 10px rgba(0,0,0,0.35);
+            box-shadow: 0 2px 0 #5a130c, 0 4px 10px rgba(0, 0, 0, 0.35);
         }
+
         .drum-btn.ka:active,
         .drum-btn.ka.pressed {
-            box-shadow: 0 2px 0 #0c2940, 0 4px 10px rgba(0,0,0,0.35);
+            box-shadow: 0 2px 0 #0a253b, 0 4px 10px rgba(0, 0, 0, 0.35);
         }
 
-        /* 判定文字 */
-        .judge-text {
+        .drum-main-label {
+            font-size: 32px;
+            line-height: 1;
+        }
+
+        .drum-sub-label {
+            font-size: 11px;
+            font-weight: 700;
+            opacity: 0.92;
+        }
+
+        /* =========================================================
+           6. 彈窗與選關主選單
+        ========================================================= */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            background: rgba(7, 34, 22, 0.8);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-backdrop.hidden {
+            display: none !important;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 390px;
+            max-height: 92dvh;
+            padding: 18px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 11px;
+            overflow-y: auto;
+        }
+
+        .menu-preview-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .menu-preview-char {
+            width: 64px;
+            height: 64px;
+        }
+
+        .kicker {
+            margin: 0;
+            font-size: 11px;
             font-weight: 900;
-            letter-spacing: 0.04em;
-            text-shadow: 0 2px 0 #fff, 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff;
-            animation: judgePop 0.35s ease-out forwards;
-        }
-        @keyframes judgePop {
-            0% { transform: scale(0.65); opacity: 0; }
-            35% { transform: scale(1.25); opacity: 1; }
-            100% { transform: scale(1); opacity: 0; }
+            letter-spacing: 0.14em;
+            color: #166534;
         }
 
-        /* 立體金色按鈕 */
+        .main-title {
+            margin: 2px 0 0;
+            font-size: 24px;
+            font-weight: 900;
+            color: #451a03;
+            line-height: 1.2;
+        }
+
+        .menu-desc {
+            margin: 3px 0 0;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #57534e;
+        }
+
+        .stage-list {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .stage-btn {
+            width: 100%;
+            border-radius: 15px;
+            padding: 9px 11px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-align: left;
+            border: 2px solid #d4a017;
+            background: rgba(255, 255, 255, 0.88);
+            color: var(--ink);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .stage-btn:active {
+            transform: scale(0.98);
+        }
+
+        .stage-btn.locked {
+            background: rgba(214, 211, 209, 0.72);
+            border-color: #a8a29e;
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .stage-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stage-tag {
+            font-size: 10px;
+            font-weight: 900;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: #166534;
+            color: #fef3c7;
+        }
+
+        .stage-btn.locked .stage-tag {
+            background: #78716c;
+            color: #f5f5f4;
+        }
+
+        .stage-name {
+            font-size: 13.5px;
+            font-weight: 900;
+            color: #451a03;
+        }
+
+        .stage-bpm {
+            font-size: 10px;
+            font-weight: 800;
+            color: #b91c1c;
+        }
+
+        .stage-meta {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #57534e;
+            margin-top: 2px;
+        }
+
+        .stage-stars {
+            font-size: 14px;
+            font-weight: 900;
+            color: #d97706;
+            margin-left: 8px;
+            flex-shrink: 0;
+        }
+
+        /* ∞ 無盡敲打模式按鈕（翡翠＋暖金發光） */
+        .infinite-btn {
+            width: 100%;
+            border-radius: 16px;
+            padding: 11px 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            transition: transform 0.1s;
+        }
+
+        .infinite-btn.unlocked {
+            background: linear-gradient(135deg, #072216 0%, #14532d 50%, #991b1b 100%);
+            border: 2.5px solid #fde047;
+            color: #fef9c3;
+            cursor: pointer;
+            box-shadow: 0 0 16px rgba(212, 160, 23, 0.72), 0 0 26px rgba(22, 163, 74, 0.45), 0 4px 0 #072216;
+            animation: infGlow 1.8s ease-in-out infinite alternate;
+        }
+
+        .infinite-btn.unlocked:active {
+            transform: scale(0.98);
+        }
+
+        @keyframes infGlow {
+            from { box-shadow: 0 0 12px rgba(212, 160, 23, 0.58), 0 0 18px rgba(22, 163, 74, 0.35), 0 4px 0 #072216; }
+            to { box-shadow: 0 0 22px rgba(253, 224, 71, 0.95), 0 0 34px rgba(22, 163, 74, 0.72), 0 4px 0 #072216; }
+        }
+
+        .infinite-btn.locked {
+            background: #e7e5e4;
+            border: 2.5px dashed #a8a29e;
+            color: #78716c;
+            cursor: not-allowed;
+        }
+
+        .inf-title {
+            font-size: 14px;
+            font-weight: 900;
+        }
+
+        .inf-sub {
+            font-size: 10px;
+            font-weight: 700;
+            opacity: 0.92;
+        }
+
+        /* 通用立體按鈕 */
         .btn-gold {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 15px;
             background: linear-gradient(180deg, #ffe066 0%, #d4a017 100%);
             border: 2.5px solid #fff7d6;
             color: #3e2700;
-            box-shadow: 0 5px 0 #8a6508, 0 10px 20px rgba(0,0,0,0.3);
-            transition: transform 0.1s, box-shadow 0.1s;
+            font-size: 16px;
+            font-weight: 900;
+            box-shadow: 0 4px 0 #8a6508;
+            cursor: pointer;
         }
+
         .btn-gold:active {
-            transform: translateY(3px);
+            transform: translateY(2px);
             box-shadow: 0 2px 0 #8a6508;
         }
 
         .btn-paper {
-            background: linear-gradient(180deg, #faf4e6 0%, #e3d3b4 100%);
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, #faf4e6 0%, #e0cfad 100%);
             border: 2px solid #b59449;
             color: #3e2c1c;
-            box-shadow: 0 4px 0 #7a6024;
+            font-size: 13px;
+            font-weight: 900;
+            box-shadow: 0 3px 0 #7a6024;
+            cursor: pointer;
         }
+
         .btn-paper:active {
             transform: translateY(2px);
-            box-shadow: 0 2px 0 #7a6024;
+            box-shadow: 0 1px 0 #7a6024;
+        }
+
+        .stars-row {
+            display: flex;
+            gap: 8px;
+            font-size: 38px;
+            line-height: 1;
         }
 
         .star-pop {
             animation: starBounce 0.45s cubic-bezier(0.22, 1.5, 0.36, 1) both;
         }
+
         @keyframes starBounce {
-            0% { transform: scale(0) rotate(-25deg); opacity: 0; }
+            0% { transform: scale(0) rotate(-28deg); opacity: 0; }
             100% { transform: scale(1) rotate(0deg); opacity: 1; }
         }
+
+        .result-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .result-cell {
+            background: rgba(255, 255, 255, 0.8);
+            border: 1.5px solid #e5c365;
+            border-radius: 12px;
+            padding: 8px 6px;
+        }
+
+        .result-label { font-size: 10px; font-weight: 700; color: #78716c; }
+        .result-val { font-size: 20px; font-weight: 900; color: #b91c1c; font-variant-numeric: tabular-nums; }
     </style>
 </head>
 <body>
 
-    <div id="petal-layer"></div>
-    <div id="fever-glow" class="fever-glow"></div>
+    <div id="petal-layer" aria-hidden="true"></div>
+    <div id="fever-glow" class="fever-glow" aria-hidden="true"></div>
 
     <div id="app-shell">
-        <!-- 頂部狀態列 -->
-        <header class="paper-card rounded-2xl px-3 py-2 flex flex-col gap-1.5 shrink-0">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0 flex-1">
-                    <div class="flex flex-col leading-tight shrink-0">
-                        <span id="hud-stage-num" class="text-[10px] font-black text-emerald-800">第 1 關</span>
-                        <span id="hud-stage-name" class="text-sm font-black text-amber-900 whitespace-nowrap">綠青館熱身</span>
+        <!-- 頂部 HUD 狀態列 -->
+        <header class="paper-card hud">
+            <div class="hud-row">
+                <div class="hud-info">
+                    <div class="hud-badge-col">
+                        <span id="hud-stage-num" class="hud-sub">第 1 關</span>
+                        <span id="hud-stage-name" class="hud-stage-name">綠青館熱身</span>
                     </div>
-                    <div class="h-6 w-[2px] bg-amber-300 rounded-full shrink-0"></div>
-                    <div class="flex flex-col leading-tight min-w-0">
-                        <span class="text-[10px] font-bold text-amber-800">分數 / 目標</span>
-                        <div class="flex items-baseline gap-1">
-                            <span id="score-display" class="text-lg font-black text-red-700 tabular-nums">0</span>
-                            <span class="text-[11px] font-bold text-stone-400">/</span>
-                            <span id="target-display" class="text-xs font-black text-emerald-800 tabular-nums">800</span>
+                    <div class="hud-divider"></div>
+                    <div class="hud-score-col">
+                        <span id="hud-score-label" class="hud-sub">分數 / 目標</span>
+                        <div class="hud-score-line">
+                            <span id="score-display" class="score-num">0</span>
+                            <span id="target-sep" class="target-sep">/</span>
+                            <span id="target-display" class="target-num">800</span>
                         </div>
                     </div>
-                    <div class="flex flex-col items-end leading-tight ml-auto shrink-0">
-                        <span class="text-[10px] font-bold text-amber-800">連擊</span>
-                        <span id="combo-display" class="text-base font-black text-emerald-700 tabular-nums">0x</span>
+                    <div class="combo-col">
+                        <span class="hud-sub">連擊</span>
+                        <span id="combo-display" class="combo-num">0x</span>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-1 shrink-0">
-                    <button id="open-select-btn" class="btn-paper rounded-xl px-2 py-1 text-[11px] font-black">選關</button>
-                    <button id="sound-btn" class="btn-paper rounded-xl p-1.5" aria-label="切換音效">
-                        <svg id="sound-on-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
-                        </svg>
-                        <svg id="sound-off-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden text-stone-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
-                        </svg>
-                    </button>
+                <div class="hud-btns">
+                    <button id="open-select-btn" class="mini-btn" type="button">選關</button>
+                    <button id="bgm-btn" class="mini-btn" type="button" title="切換古風背景音樂">樂</button>
+                    <button id="sound-btn" class="mini-btn" type="button" aria-label="切換音效">🔊</button>
                 </div>
             </div>
 
-            <!-- 目標分數進度條與倒數時間 -->
-            <div class="flex flex-col gap-1">
-                <div class="flex items-center gap-2">
-                    <span class="text-[10px] font-black text-emerald-900 w-7 shrink-0">目標</span>
-                    <div class="flex-1 h-2.5 bg-stone-300/80 rounded-full overflow-hidden border border-stone-400/50">
-                        <div id="goal-bar" class="h-full bg-gradient-to-r from-emerald-500 to-amber-500 w-0 transition-all duration-100 rounded-full"></div>
-                    </div>
-                    <span id="goal-pct" class="text-[10px] font-black text-emerald-900 tabular-nums w-8 text-right">0%</span>
+            <!-- 闖關模式進度條 -->
+            <div id="stage-bars" class="bars-wrap">
+                <div class="bar-row">
+                    <span class="bar-label">目標</span>
+                    <div class="bar-track"><div id="goal-bar" class="bar-fill-goal"></div></div>
+                    <span id="goal-pct" class="bar-val">0%</span>
                 </div>
-                <div class="flex items-center gap-2">
-                    <span id="timer-label" class="text-[10px] font-black text-amber-900 w-7 shrink-0">時間</span>
-                    <div class="flex-1 h-2.5 bg-stone-300/80 rounded-full overflow-hidden border border-stone-400/50">
-                        <div id="time-bar" class="h-full bg-gradient-to-r from-amber-500 to-red-600 w-full transition-all duration-100 rounded-full"></div>
-                    </div>
-                    <span id="time-text" class="text-[11px] font-black text-red-800 tabular-nums w-8 text-right">35s</span>
+                <div class="bar-row">
+                    <span id="timer-label" class="bar-label">時間</span>
+                    <div class="bar-track"><div id="time-bar" class="bar-fill-time"></div></div>
+                    <span id="time-text" class="bar-val">30s</span>
                 </div>
+            </div>
+
+            <!-- 無盡模式生命與階級條 -->
+            <div id="infinite-hud" class="infinite-hud-row">
+                <span id="inf-lives-display" style="letter-spacing:2px;">🌿🌿🌿</span>
+                <span id="inf-level-badge" class="inf-lv-badge">LV.1</span>
+                <span style="color:#166534;font-size:11px;">已擊 <span id="inf-hits-display" style="color:#b91c1c;">0</span></span>
             </div>
         </header>
 
         <!-- 貓貓打羅漢 對決舞台 -->
-        <section class="stage-arena" id="stage-arena">
-            <!-- 中間上方判定與狂熱提示 -->
-            <div class="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1 pointer-events-none">
-                <span id="fever-badge" class="hidden bg-gradient-to-r from-red-600 via-amber-500 to-red-600 text-white text-[11px] font-black px-3 py-0.5 rounded-full shadow animate-pulse">
-                    🔥 狂熱加速 Fever Time！
-                </span>
-                <span id="mood-badge" class="hidden bg-emerald-700/90 text-amber-100 border border-amber-300 text-[11px] font-black px-2.5 py-0.5 rounded-full shadow">
-                    ✨ 發現毒草！愉悅模式
-                </span>
-                <div id="judge-display" class="text-2xl min-h-[30px]"></div>
+        <main class="stage-arena" id="stage-arena">
+            <div class="arena-center-ui">
+                <span id="fever-badge" class="pill-badge badge-fever" style="display:none;">🔥 狂熱加速 Fever Time！</span>
+                <span id="mood-badge" class="pill-badge badge-mood" style="display:none;">✨ 發現毒草！愉悅模式</span>
+                <div id="judge-display" class="judge-wrap"></div>
             </div>
 
             <!-- 左側：貓貓 -->
@@ -422,125 +956,124 @@
 
             <!-- 右側：羅漢 -->
             <div class="char-box" id="rakan-box"></div>
-        </section>
+        </main>
 
         <!-- 橫向太鼓音符軌道 -->
         <section class="track-wrap" id="track-wrap">
             <div class="track-rail"></div>
             <div class="hit-zone" id="hit-zone"></div>
-            <div id="notes-layer" class="absolute inset-0"></div>
+            <div id="notes-layer" style="position:absolute;inset:0;"></div>
         </section>
 
         <!-- 下方觸控大鼓鈕 -->
-        <section class="grid grid-cols-2 gap-3 shrink-0">
+        <section class="drum-controls">
             <button id="btn-don" class="drum-btn don" type="button">
-                <span class="text-3xl leading-none">咚</span>
-                <span class="text-[11px] font-bold opacity-90">紅鼓面 [D / F]</span>
+                <span class="drum-main-label">咚</span>
+                <span class="drum-sub-label">紅鼓面 [D / F / ←]</span>
             </button>
             <button id="btn-ka" class="drum-btn ka" type="button">
-                <span class="text-3xl leading-none">咔</span>
-                <span class="text-[11px] font-bold opacity-90">藍鼓緣 [J / K]</span>
+                <span class="drum-main-label">咔</span>
+                <span class="drum-sub-label">藍鼓緣 [J / K / →]</span>
             </button>
         </section>
     </div>
 
     <!-- 選關主選單 -->
-    <div id="select-modal" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-emerald-950/75 backdrop-blur-sm">
-        <div class="paper-card rounded-3xl w-full max-w-sm p-5 flex flex-col items-center text-center gap-3 max-h-[90dvh] overflow-y-auto">
-            <div class="flex items-center justify-center gap-3">
-                <div class="w-16 h-16" id="menu-maomao-preview"></div>
-                <span class="text-2xl font-black text-red-700">VS</span>
-                <div class="w-16 h-16" id="menu-rakan-preview"></div>
+    <div id="select-modal" class="modal-backdrop">
+        <div class="paper-card modal-card">
+            <div class="menu-preview-row">
+                <div class="menu-preview-char" id="menu-maomao"></div>
+                <span style="font-size:22px;font-weight:900;color:#b91c1c;">VS</span>
+                <div class="menu-preview-char" id="menu-rakan"></div>
             </div>
 
             <div>
-                <p class="text-[11px] font-black tracking-widest text-emerald-800">藥師少女的獨語</p>
-                <h1 class="text-2xl font-black text-amber-950">貓貓打羅漢</h1>
-                <p class="text-xs font-bold text-stone-600 mt-0.5">跟著節奏敲擊「咚 / 咔」，讓羅漢物理冷靜！</p>
+                <p class="kicker">藥師少女的獨語</p>
+                <h1 class="main-title">貓貓打羅漢</h1>
+                <p class="menu-desc">跟著節奏敲擊「咚 / 咔」，讓羅漢物理冷靜！</p>
             </div>
 
-            <div class="w-full flex flex-col gap-1.5" id="stage-list"></div>
+            <div class="stage-list" id="stage-list"></div>
 
-            <div class="text-[11px] font-bold text-stone-600 bg-amber-50/80 border border-amber-300/70 rounded-xl px-3 py-1.5 w-full">
-                最後 10 秒自動進入「狂熱加速模式（Fever Time）」！
-            </div>
+            <!-- ∞ 無盡敲打模式按鈕（破完第 5 關解鎖） -->
+            <button id="infinite-btn" class="infinite-btn locked" type="button">
+                <span id="inf-btn-title" class="inf-title">🔒 ∞ 無盡敲打模式</span>
+                <span id="inf-btn-sub" class="inf-sub">破完第 5 關解鎖</span>
+            </button>
         </div>
     </div>
 
     <!-- 過關彈窗 -->
-    <div id="clear-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-emerald-950/80 backdrop-blur-sm hidden">
-        <div class="paper-card rounded-3xl w-full max-w-xs p-5 flex flex-col items-center text-center gap-3">
+    <div id="clear-modal" class="modal-backdrop hidden">
+        <div class="paper-card modal-card" style="max-width:320px;">
             <div>
-                <p id="clear-subtitle" class="text-xs font-black tracking-widest text-emerald-700">STAGE CLEAR</p>
-                <h2 id="clear-title" class="text-2xl font-black text-amber-950 mt-0.5">第 1 關過關！</h2>
+                <p id="clear-subtitle" class="kicker">STAGE CLEAR</p>
+                <h2 id="clear-title" style="margin:4px 0 0;font-size:22px;font-weight:900;color:#451a03;">第 1 關過關！</h2>
             </div>
-
-            <div id="clear-stars" class="flex items-center justify-center gap-2 text-4xl my-0.5"></div>
-
-            <div class="w-full grid grid-cols-2 gap-2">
-                <div class="bg-white/75 border border-amber-300 rounded-xl py-2 px-2">
-                    <div class="text-[10px] font-bold text-stone-500">本關分數</div>
-                    <div id="clear-score" class="text-xl font-black text-red-700 tabular-nums">0</div>
+            <div id="clear-stars" class="stars-row"></div>
+            <div class="result-grid">
+                <div class="result-cell">
+                    <div class="result-label">本關分數</div>
+                    <div id="clear-score" class="result-val">0</div>
                 </div>
-                <div class="bg-white/75 border border-amber-300 rounded-xl py-2 px-2">
-                    <div class="text-[10px] font-bold text-stone-500">最高連擊</div>
-                    <div id="clear-combo" class="text-xl font-black text-emerald-700 tabular-nums">0x</div>
+                <div class="result-cell">
+                    <div class="result-label">最高連擊</div>
+                    <div id="clear-combo" class="result-val" style="color:#166534;">0x</div>
                 </div>
             </div>
-
-            <div class="w-full flex flex-col gap-2">
-                <button id="next-stage-btn" class="btn-gold w-full py-3 rounded-2xl text-lg font-black">下一關</button>
-                <button id="clear-select-btn" class="btn-paper w-full py-2.5 rounded-2xl text-sm font-black">返回選關</button>
+            <div id="unlock-inf-banner" style="display:none;width:100%;padding:8px;border-radius:12px;background:#dcfce7;border:1.5px solid #16a34a;color:#14532d;font-size:12px;font-weight:900;">
+                🎉 已解鎖「∞ 無盡敲打模式」！
             </div>
+            <button id="next-stage-btn" class="btn-gold" type="button">下一關</button>
+            <button id="clear-select-btn" class="btn-paper" type="button">返回選關</button>
         </div>
     </div>
 
-    <!-- 失敗彈窗 -->
-    <div id="fail-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/80 backdrop-blur-sm hidden">
-        <div class="paper-card rounded-3xl w-full max-w-xs p-5 flex flex-col items-center text-center gap-3">
-            <div class="text-4xl">🍵</div>
+    <!-- 失敗 / 無盡結算彈窗 -->
+    <div id="fail-modal" class="modal-backdrop hidden">
+        <div class="paper-card modal-card" style="max-width:320px;">
+            <div id="fail-emoji" style="font-size:42px;line-height:1;">🍵</div>
             <div>
-                <p class="text-xs font-black tracking-widest text-red-700">STAGE FAILED</p>
-                <h2 class="text-2xl font-black text-amber-950 mt-0.5">差一點就能敲昏羅漢！</h2>
+                <p id="fail-subtitle" class="kicker" style="color:#b91c1c;">STAGE FAILED</p>
+                <h2 id="fail-title" style="margin:4px 0 0;font-size:21px;font-weight:900;color:#451a03;">差一點就能敲昏羅漢！</h2>
             </div>
-
-            <div class="w-full bg-white/75 border border-amber-300 rounded-xl py-2.5 px-3">
-                <div class="text-[10px] font-bold text-stone-500">得分 / 目標</div>
-                <div class="text-2xl font-black text-red-700 tabular-nums">
-                    <span id="fail-score">0</span> <span class="text-sm text-stone-400">/ <span id="fail-target">800</span></span>
+            <div class="result-grid">
+                <div class="result-cell">
+                    <div id="fail-score-label" class="result-label">本關分數</div>
+                    <div id="fail-score" class="result-val">0</div>
+                </div>
+                <div class="result-cell">
+                    <div id="fail-extra-label" class="result-label">目標分數</div>
+                    <div id="fail-extra" class="result-val" style="color:#166534;">800</div>
                 </div>
             </div>
-
-            <div class="w-full flex flex-col gap-2">
-                <button id="retry-btn" class="btn-gold w-full py-3 rounded-2xl text-lg font-black">再敲一次</button>
-                <button id="fail-select-btn" class="btn-paper w-full py-2.5 rounded-2xl text-sm font-black">返回選關</button>
+            <div id="fail-best-wrap" style="display:none;font-size:12px;font-weight:900;color:#78350f;">
+                無盡歷史最高：<span id="fail-best-score">0</span> 分
             </div>
+            <button id="retry-btn" class="btn-gold" type="button">再敲一次</button>
+            <button id="fail-select-btn" class="btn-paper" type="button">返回選關</button>
         </div>
     </div>
 
     <script>
         /* =========================================================
-           1. 純 SVG Q 版角色圖庫（貓貓 & 羅漢 多種表情）
+           1. 純內聯 SVG Q 版角色圖庫（貓貓 & 羅漢 多表情）
         ========================================================= */
         function getMaomaoSVG(state = 'calm') {
-            // state: calm | strike | happy
             const isStrike = state === 'strike';
             const isHappy = state === 'happy';
 
             const eyes = isHappy
                 ? `<path d="M35,54 Q40,46 45,54" fill="none" stroke="#1a3b2a" stroke-width="3.2" stroke-linecap="round"/>
                    <path d="M55,54 Q60,46 65,54" fill="none" stroke="#1a3b2a" stroke-width="3.2" stroke-linecap="round"/>
-                   <circle cx="40" cy="49" r="2" fill="#fbbf24"/>
-                   <circle cx="60" cy="49" r="2" fill="#fbbf24"/>`
+                   <circle cx="40" cy="49" r="2" fill="#facc15"/><circle cx="60" cy="49" r="2" fill="#facc15"/>`
                 : isStrike
-                    ? `<path d="M34,52 L45,55" stroke="#1a3b2a" stroke-width="3.2" stroke-linecap="round"/>
-                       <path d="M66,52 L55,55" stroke="#1a3b2a" stroke-width="3.2" stroke-linecap="round"/>
-                       <circle cx="40" cy="57" r="2.6" fill="#1a3b2a"/>
-                       <circle cx="60" cy="57" r="2.6" fill="#1a3b2a"/>`
+                    ? `<path d="M34,51 L45,55" stroke="#1a3b2a" stroke-width="3.2" stroke-linecap="round"/>
+                       <path d="M66,51 L55,55" stroke="#1a3b2a" stroke-width="3.2" stroke-linecap="round"/>
+                       <circle cx="40" cy="57" r="2.6" fill="#1a3b2a"/><circle cx="60" cy="57" r="2.6" fill="#1a3b2a"/>`
                     : `<ellipse cx="40" cy="55" rx="3.5" ry="4.5" fill="#1b4332"/>
                        <ellipse cx="60" cy="55" rx="3.5" ry="4.5" fill="#1b4332"/>
-                       <circle cx="39" cy="53.5" r="1.4" fill="#d8f3dc"/>
-                       <circle cx="59" cy="53.5" r="1.4" fill="#d8f3dc"/>`;
+                       <circle cx="39" cy="53.5" r="1.4" fill="#d8f3dc"/><circle cx="59" cy="53.5" r="1.4" fill="#d8f3dc"/>`;
 
             const mouth = isHappy
                 ? `<path d="M44,65 Q50,73 56,65 Z" fill="#e76f51" stroke="#3b2116" stroke-width="1.8"/>`
@@ -549,7 +1082,7 @@
                     : `<path d="M46,66 L54,66" stroke="#3b2116" stroke-width="2.2" stroke-linecap="round"/>`;
 
             const weapon = isStrike
-                ? `<g transform="translate(68, 42) rotate(32)">
+                ? `<g transform="translate(68, 42) rotate(36)">
                         <rect x="-4" y="-32" width="8" height="44" rx="4" fill="#b08968" stroke="#5c3a21" stroke-width="2"/>
                         <ellipse cx="0" cy="-32" rx="10" ry="7" fill="#d4a373" stroke="#5c3a21" stroke-width="2"/>
                    </g>`
@@ -559,48 +1092,37 @@
                    </g>`;
 
             const aura = isHappy
-                ? `<circle cx="50" cy="50" r="44" fill="rgba(253,224,71,0.22)" stroke="#facc15" stroke-width="2" stroke-dasharray="6 4"/>`
+                ? `<circle cx="50" cy="50" r="44" fill="rgba(253,224,71,0.24)" stroke="#facc15" stroke-width="2.2" stroke-dasharray="6 4"/>`
                 : '';
 
             return `
-                <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow">
+                <svg viewBox="0 0 100 100" width="100%" height="100%">
                     ${aura}
-                    <!-- 貓貓雙丸子頭與深綠長髮 -->
                     <circle cx="24" cy="30" r="10" fill="#1b4332" stroke="#081c15" stroke-width="2.2"/>
                     <circle cx="76" cy="30" r="10" fill="#1b4332" stroke="#081c15" stroke-width="2.2"/>
-                    <circle cx="24" cy="24" r="3" fill="#e63946"/>
-                    <circle cx="76" cy="24" r="3" fill="#e63946"/>
+                    <circle cx="24" cy="24" r="3" fill="#e63946"/><circle cx="76" cy="24" r="3" fill="#e63946"/>
                     <path d="M22,52 C18,22 34,14 50,14 C66,14 82,22 78,52 L80,82 L20,82 Z" fill="#1b4332" stroke="#081c15" stroke-width="2.2"/>
-                    <!-- 翠綠古裝身體 -->
                     <path d="M28,74 L72,74 L78,96 L22,96 Z" fill="#2d6a4f" stroke="#081c15" stroke-width="2"/>
                     <path d="M40,74 L50,86 L60,74" fill="none" stroke="#f6efe0" stroke-width="4" stroke-linecap="round"/>
-                    <!-- 臉蛋 -->
                     <circle cx="50" cy="53" r="24" fill="#ffe5d0" stroke="#8d6e63" stroke-width="2"/>
-                    <!-- 劉海 -->
                     <path d="M26,48 C28,28 42,24 50,26 C58,24 72,28 74,48 C68,38 60,36 52,42 C48,34 38,34 26,48 Z" fill="#2d6a4f" stroke="#081c15" stroke-width="1.8"/>
-                    <!-- 臉上雀斑（貓貓招牌） -->
-                    <circle cx="34" cy="61" r="1.2" fill="#c08460"/>
-                    <circle cx="37" cy="63" r="1.2" fill="#c08460"/>
-                    <circle cx="66" cy="61" r="1.2" fill="#c08460"/>
-                    <circle cx="63" cy="63" r="1.2" fill="#c08460"/>
-                    ${eyes}
-                    ${mouth}
-                    ${weapon}
+                    <circle cx="34" cy="61" r="1.2" fill="#c08460"/><circle cx="37" cy="63" r="1.2" fill="#c08460"/>
+                    <circle cx="66" cy="61" r="1.2" fill="#c08460"/><circle cx="63" cy="63" r="1.2" fill="#c08460"/>
+                    ${eyes}${mouth}${weapon}
                 </svg>
             `;
         }
 
         function getRakanSVG(state = 'smug') {
-            // state: smug | hit
             const isHit = state === 'hit';
 
             const monocle = isHit
-                ? `<g transform="translate(63, 52) rotate(28)">
-                        <circle cx="0" cy="0" r="10" fill="rgba(224,242,254,0.65)" stroke="#d4a017" stroke-width="2.6"/>
-                        <path d="M-5,-4 L5,4" stroke="#fff" stroke-width="1.5" opacity="0.8"/>
+                ? `<g transform="translate(63, 52) rotate(32)">
+                        <circle cx="0" cy="0" r="10" fill="rgba(224,242,254,0.68)" stroke="#d4a017" stroke-width="2.6"/>
+                        <path d="M-5,-4 L5,4" stroke="#fff" stroke-width="1.5" opacity="0.85"/>
                    </g>
                    <path d="M72,58 Q82,70 76,84" fill="none" stroke="#d4a017" stroke-width="1.8"/>`
-                : `<circle cx="62" cy="53" r="9.5" fill="rgba(224,242,254,0.55)" stroke="#d4a017" stroke-width="2.4"/>
+                : `<circle cx="62" cy="53" r="9.5" fill="rgba(224,242,254,0.58)" stroke="#d4a017" stroke-width="2.4"/>
                    <path d="M71.5,53 Q78,66 74,82" fill="none" stroke="#d4a017" stroke-width="1.8"/>`;
 
             const eyes = isHit
@@ -616,67 +1138,80 @@
             const dizzy = isHit
                 ? `<g stroke="#d4a017" stroke-width="2.2" fill="none">
                         <ellipse cx="50" cy="14" rx="22" ry="6"/>
-                        <circle cx="30" cy="13" r="3" fill="#facc15"/>
-                        <circle cx="70" cy="13" r="3" fill="#facc15"/>
+                        <circle cx="30" cy="13" r="3" fill="#facc15"/><circle cx="70" cy="13" r="3" fill="#facc15"/>
                    </g>`
                 : '';
 
             return `
-                <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow">
+                <svg viewBox="0 0 100 100" width="100%" height="100%">
                     ${dizzy}
-                    <!-- 暗紅官服 -->
                     <path d="M24,74 L76,74 L82,96 L18,96 Z" fill="#6a040f" stroke="#2b2118" stroke-width="2"/>
                     <path d="M38,74 L50,86 L62,74" fill="none" stroke="#d4a017" stroke-width="3.5"/>
-                    <!-- 頭髮與烏紗帽意象 -->
                     <path d="M24,48 C24,22 38,16 50,16 C62,16 76,22 76,48 Z" fill="#3b2f2f" stroke="#1f1616" stroke-width="2"/>
                     <rect x="34" y="18" width="32" height="10" rx="4" fill="#2b2118"/>
-                    <!-- 臉 -->
                     <circle cx="50" cy="54" r="23" fill="#f5d5b8" stroke="#8d6e63" stroke-width="2"/>
-                    <!-- 欠揍八字鬍 -->
                     <path d="M48,62 Q40,60 35,66" fill="none" stroke="#3b2f2f" stroke-width="2.6" stroke-linecap="round"/>
                     <path d="M52,62 Q60,60 65,66" fill="none" stroke="#3b2f2f" stroke-width="2.6" stroke-linecap="round"/>
-                    ${eyes}
-                    ${monocle}
-                    ${mouth}
-                    <!-- 小包腫塊（被打時出現） -->
+                    ${eyes}${monocle}${mouth}
                     ${isHit ? `<circle cx="38" cy="34" r="7" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.8"/>` : ''}
                 </svg>
             `;
         }
 
         /* =========================================================
-           2. 5 大關卡設定（BPM 速度越來越快）
+           2. 5 大關卡設定（均 30 秒，最後 10 秒 Fever 加速）與存檔
         ========================================================= */
         const STAGES = [
-            { stage: 1, name: '綠青館熱身', bpm: 92,  duration: 32, target: 800,  kaRate: 0.0,  doubleRate: 0.0,  desc: '慢速單純「咚」・新手熱身' },
-            { stage: 2, name: '花街節奏',   bpm: 108, duration: 34, target: 1300, kaRate: 0.30, doubleRate: 0.0,  desc: '加入藍色「咔」・左右交替' },
-            { stage: 3, name: '後宮巡查',   bpm: 122, duration: 36, target: 1900, kaRate: 0.40, doubleRate: 0.22, desc: '出現雙音符連打・節奏加快' },
-            { stage: 4, name: '園遊會加速', bpm: 138, duration: 38, target: 2600, kaRate: 0.45, doubleRate: 0.35, desc: '高速 BPM・考驗反應力' },
-            { stage: 5, name: '宮廷大混戰', bpm: 156, duration: 40, target: 3400, kaRate: 0.50, doubleRate: 0.45, desc: '終極高速「咚／咔」狂敲' }
+            { id: 1, name: '綠青館熱身', bpm: 92,  duration: 30, target: 800,  kaRate: 0.0,  doubleRate: 0.0,  desc: '慢速單純「咚」・新手熱身' },
+            { id: 2, name: '花街節奏',   bpm: 108, duration: 30, target: 1200, kaRate: 0.30, doubleRate: 0.0,  desc: '加入藍色「咔」・左右交替' },
+            { id: 3, name: '後宮巡查',   bpm: 124, duration: 30, target: 1700, kaRate: 0.40, doubleRate: 0.22, desc: '出現雙音符連打・節奏加快' },
+            { id: 4, name: '園遊會加速', bpm: 140, duration: 30, target: 2300, kaRate: 0.45, doubleRate: 0.35, desc: '高速 BPM・考驗反應力' },
+            { id: 5, name: '宮廷大混戰', bpm: 158, duration: 30, target: 3000, kaRate: 0.50, doubleRate: 0.45, desc: '破關解鎖 ∞ 無盡敲打模式' }
         ];
 
-        const STORAGE_KEY = 'maomao_drum_save_v1';
+        const STARS_KEY = 'maomao_drum_stars_v1';
+        const INF_BEST_KEY = 'maomao_drum_infinite_best_v1';
         const FEVER_SECONDS = 10;
         const QUIPS = ['貓貓～!', '好痛！', '單片鏡歪了!', '別丟圍棋!', '物理冷靜!', '嗚啊～!'];
 
-        function loadSave() {
+        function loadStars() {
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
+                const raw = localStorage.getItem(STARS_KEY);
                 if (raw) return JSON.parse(raw);
             } catch (e) {}
-            return { maxUnlocked: 1, stars: {} };
-        }
-        function writeSave(data) {
-            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+            return {};
         }
 
-        let saveData = loadSave();
+        function saveStars(data) {
+            try { localStorage.setItem(STARS_KEY, JSON.stringify(data)); } catch (e) {}
+        }
+
+        function loadInfBest() {
+            try { return Number(localStorage.getItem(INF_BEST_KEY) || 0) || 0; } catch (e) { return 0; }
+        }
+
+        function saveInfBest(val) {
+            try { localStorage.setItem(INF_BEST_KEY, String(val)); } catch (e) {}
+        }
+
+        let starsMap = loadStars();
+        let infBest = loadInfBest();
+
+        function isStageUnlocked(id) {
+            if (id === 1) return true;
+            return (starsMap[id - 1] || 0) >= 1;
+        }
+
+        function isInfiniteUnlocked() {
+            return (starsMap[5] || 0) >= 1;
+        }
 
         /* =========================================================
-           3. Web Audio API 合成太鼓「咚／咔」與古風五聲音階
+           3. Web Audio API 合成太鼓「咚／咔」與古風五聲音階旋律
         ========================================================= */
         let audioCtx = null;
         let soundEnabled = true;
+        let bgmEnabled = true;
 
         function initAudio() {
             if (!audioCtx) {
@@ -689,79 +1224,65 @@
         function playDrumSound(type) {
             if (!soundEnabled || !audioCtx) return;
             const now = audioCtx.currentTime;
-
             if (type === 'don') {
-                // 低音太鼓「咚」
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(165, now);
-                osc.frequency.exponentialRampToValueAtTime(52, now + 0.14);
-                gain.gain.setValueAtTime(0.45, now);
-                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.16);
-                osc.start(now);
-                osc.stop(now + 0.17);
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.connect(g); g.connect(audioCtx.destination);
+                o.type = 'sine';
+                o.frequency.setValueAtTime(165, now);
+                o.frequency.exponentialRampToValueAtTime(52, now + 0.14);
+                g.gain.setValueAtTime(0.45, now);
+                g.gain.exponentialRampToValueAtTime(0.005, now + 0.16);
+                o.start(now); o.stop(now + 0.17);
             } else {
-                // 清脆木魚／鼓緣「咔」
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(860, now);
-                osc.frequency.exponentialRampToValueAtTime(480, now + 0.06);
-                gain.gain.setValueAtTime(0.28, now);
-                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.08);
-                osc.start(now);
-                osc.stop(now + 0.09);
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.connect(g); g.connect(audioCtx.destination);
+                o.type = 'triangle';
+                o.frequency.setValueAtTime(860, now);
+                o.frequency.exponentialRampToValueAtTime(480, now + 0.06);
+                g.gain.setValueAtTime(0.28, now);
+                g.gain.exponentialRampToValueAtTime(0.005, now + 0.08);
+                o.start(now); o.stop(now + 0.09);
             }
         }
 
-        // 古風五聲音階（宮商角徵羽：C5, D5, E5, G5, A5）
         const PENTA_NOTES = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
         let melodyStep = 0;
 
         function playBgmBeat() {
-            if (!soundEnabled || !audioCtx) return;
+            if (!soundEnabled || !bgmEnabled || !audioCtx) return;
             const now = audioCtx.currentTime;
             const pattern = [0, 2, 3, 2, 4, 3, 2, 1];
             const freq = PENTA_NOTES[pattern[melodyStep % pattern.length]];
             melodyStep++;
 
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, now);
-            gain.gain.setValueAtTime(0.07, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-            osc.start(now);
-            osc.stop(now + 0.24);
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.type = 'sine';
+            o.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(0.075, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            o.start(now); o.stop(now + 0.24);
         }
 
-        function playResultSound(win) {
+        function playFanfare(type) {
             if (!soundEnabled || !audioCtx) return;
             const now = audioCtx.currentTime;
-            const seq = win ? [523.25, 659.25, 783.99, 1046.5] : [330, 293.66, 261.63, 196];
+            const seq = type === 'win' ? [523.25, 659.25, 783.99, 1046.5]
+                      : type === 'fever' ? [392.0, 523.25, 659.25, 783.99]
+                      : [330, 293.66, 261.63, 196];
             seq.forEach((f, i) => {
-                const o = audioCtx.createOscillator();
-                const g = audioCtx.createGain();
-                o.connect(g);
-                g.connect(audioCtx.destination);
-                o.type = win ? 'triangle' : 'sawtooth';
-                o.frequency.setValueAtTime(f, now + i * 0.09);
-                g.gain.setValueAtTime(0.16, now + i * 0.09);
-                g.gain.exponentialRampToValueAtTime(0.005, now + i * 0.09 + 0.32);
-                o.start(now + i * 0.09);
-                o.stop(now + i * 0.09 + 0.34);
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.connect(g); g.connect(audioCtx.destination);
+                o.type = type === 'fail' ? 'sawtooth' : 'triangle';
+                o.frequency.setValueAtTime(f, now + i * 0.08);
+                g.gain.setValueAtTime(0.15, now + i * 0.08);
+                g.gain.exponentialRampToValueAtTime(0.005, now + i * 0.08 + 0.3);
+                o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.32);
             });
         }
 
         /* =========================================================
-           4. 遊戲狀態與 DOM 參照
+           4. DOM 參照與遊戲狀態
         ========================================================= */
         const maomaoBox = document.getElementById('maomao-box');
         const rakanBox = document.getElementById('rakan-box');
@@ -775,31 +1296,41 @@
 
         const hudStageNum = document.getElementById('hud-stage-num');
         const hudStageName = document.getElementById('hud-stage-name');
+        const hudScoreLabel = document.getElementById('hud-score-label');
         const scoreEl = document.getElementById('score-display');
+        const targetSep = document.getElementById('target-sep');
         const targetEl = document.getElementById('target-display');
         const comboEl = document.getElementById('combo-display');
+
+        const stageBars = document.getElementById('stage-bars');
         const goalBar = document.getElementById('goal-bar');
         const goalPct = document.getElementById('goal-pct');
         const timeBar = document.getElementById('time-bar');
         const timeText = document.getElementById('time-text');
         const timerLabel = document.getElementById('timer-label');
 
+        const infiniteHud = document.getElementById('infinite-hud');
+        const infLivesEl = document.getElementById('inf-lives-display');
+        const infLevelBadge = document.getElementById('inf-level-badge');
+        const infHitsEl = document.getElementById('inf-hits-display');
+
         const selectModal = document.getElementById('select-modal');
         const stageListEl = document.getElementById('stage-list');
+        const infiniteBtn = document.getElementById('infinite-btn');
+        const infBtnTitle = document.getElementById('inf-btn-title');
+        const infBtnSub = document.getElementById('inf-btn-sub');
         const clearModal = document.getElementById('clear-modal');
         const failModal = document.getElementById('fail-modal');
         const btnDon = document.getElementById('btn-don');
         const btnKa = document.getElementById('btn-ka');
-        const soundOnIcon = document.getElementById('sound-on-icon');
-        const soundOffIcon = document.getElementById('sound-off-icon');
+        const soundBtn = document.getElementById('sound-btn');
+        const bgmBtn = document.getElementById('bgm-btn');
 
-        // 預覽與初始化角色
-        document.getElementById('menu-maomao-preview').innerHTML = getMaomaoSVG('calm');
-        document.getElementById('menu-rakan-preview').innerHTML = getRakanSVG('smug');
+        document.getElementById('menu-maomao').innerHTML = getMaomaoSVG('calm');
+        document.getElementById('menu-rakan').innerHTML = getRakanSVG('smug');
         maomaoBox.innerHTML = getMaomaoSVG('calm');
         rakanBox.innerHTML = getRakanSVG('smug');
 
-        // 飄落花瓣
         (function createPetals() {
             const layer = document.getElementById('petal-layer');
             for (let i = 0; i < 12; i++) {
@@ -815,6 +1346,7 @@
             }
         })();
 
+        let mode = 'stage'; // 'stage' | 'infinite'
         let currentStageIdx = 0;
         let currentStage = STAGES[0];
         let isPlaying = false;
@@ -822,42 +1354,40 @@
         let score = 0;
         let combo = 0;
         let maxCombo = 0;
-        let timeLeft = 32;
+        let timeLeft = 30;
+        let lives = 3;
+        let infHits = 0;
+        let infLevel = 1;
         let notes = [];
         let noteId = 1;
         let rafId = null;
         let lastFrameTime = 0;
         let beatTimer = 0;
-        let maomaoResetTimer = null;
-        let rakanResetTimer = null;
+        let maomaoTimer = null;
+        let rakanTimer = null;
 
         function formatStars(n) {
             return '★'.repeat(n) + '☆'.repeat(3 - n);
         }
 
-        function renderStageSelect() {
+        function renderMenu() {
             stageListEl.innerHTML = '';
             STAGES.forEach((st, idx) => {
-                const unlocked = st.stage <= saveData.maxUnlocked;
-                const stars = saveData.stars[st.stage] || 0;
+                const unlocked = isStageUnlocked(st.id);
+                const stars = starsMap[st.id] || 0;
                 const btn = document.createElement('button');
-                btn.className = `w-full rounded-2xl p-2.5 flex items-center justify-between border-2 text-left transition-transform active:scale-[0.98] ${
-                    unlocked
-                        ? 'bg-white/85 border-amber-500 shadow-sm'
-                        : 'bg-stone-200/70 border-stone-300 opacity-65'
-                }`;
+                btn.type = 'button';
+                btn.className = `stage-btn ${unlocked ? '' : 'locked'}`;
                 btn.innerHTML = `
-                    <div class="flex flex-col min-w-0">
-                        <div class="flex items-center gap-2">
-                            <span class="text-[11px] font-black px-2 py-0.5 rounded-full ${unlocked ? 'bg-emerald-700 text-amber-100' : 'bg-stone-400 text-white'}">第 ${st.stage} 關</span>
-                            <span class="text-sm font-black text-amber-950 truncate">${st.name}</span>
-                            <span class="text-[10px] font-bold text-red-700">${st.bpm} BPM</span>
+                    <div>
+                        <div class="stage-top">
+                            <span class="stage-tag">第 ${st.id} 關</span>
+                            <span class="stage-name">${st.name}</span>
+                            <span class="stage-bpm">${st.bpm} BPM</span>
                         </div>
-                        <span class="text-[11px] font-bold text-stone-600 mt-0.5">目標 ${st.target} 分 · ${st.desc}</span>
+                        <div class="stage-meta">目標 ${st.target} 分 · ${st.desc}</div>
                     </div>
-                    <div class="text-sm font-black shrink-0 ml-2 ${unlocked ? 'text-amber-500' : 'text-stone-400'}">
-                        ${unlocked ? formatStars(stars) : '🔒'}
-                    </div>
+                    <div class="stage-stars">${unlocked ? formatStars(stars) : '🔒'}</div>
                 `;
                 btn.addEventListener('click', () => {
                     if (!unlocked) return;
@@ -866,18 +1396,27 @@
                 });
                 stageListEl.appendChild(btn);
             });
+
+            if (isInfiniteUnlocked()) {
+                infiniteBtn.className = 'infinite-btn unlocked';
+                infBtnTitle.textContent = '∞ 無盡敲打模式';
+                infBtnSub.textContent = infBest > 0
+                    ? `最高紀錄：${infBest} 分（每 15 擊升 1 級無限加速）`
+                    : '已解鎖！3 條生命・無限加速挑戰';
+            } else {
+                infiniteBtn.className = 'infinite-btn locked';
+                infBtnTitle.textContent = '🔒 ∞ 無盡敲打模式';
+                infBtnSub.textContent = '破完第 5 關解鎖';
+            }
         }
 
         /* =========================================================
-           5. 開始關卡與節奏主迴圈
+           5. 開始闖關 / 無盡模式與主迴圈
         ========================================================= */
-        function startStage(idx) {
-            currentStageIdx = idx;
-            currentStage = STAGES[idx];
+        function resetCommon() {
             score = 0;
             combo = 0;
             maxCombo = 0;
-            timeLeft = currentStage.duration;
             isPlaying = true;
             isFever = false;
             notes = [];
@@ -885,40 +1424,91 @@
             beatTimer = 0.25;
             melodyStep = 0;
 
-            hudStageNum.textContent = `第 ${currentStage.stage} 關`;
-            hudStageName.textContent = currentStage.name;
-            targetEl.textContent = currentStage.target;
-            feverBadge.classList.add('hidden');
+            feverBadge.style.display = 'none';
             feverGlow.classList.remove('active');
-            moodBadge.classList.add('hidden');
-            timerLabel.textContent = '時間';
-            timerLabel.className = 'text-[10px] font-black text-amber-900 w-7 shrink-0';
-
+            moodBadge.style.display = 'none';
             maomaoBox.innerHTML = getMaomaoSVG('calm');
             rakanBox.innerHTML = getRakanSVG('smug');
 
             selectModal.classList.add('hidden');
             clearModal.classList.add('hidden');
             failModal.classList.add('hidden');
-
             updateHUD();
+
             lastFrameTime = performance.now();
             cancelAnimationFrame(rafId);
             rafId = requestAnimationFrame(gameLoop);
         }
 
-        function spawnNote(type, delayOffsetSec = 0) {
+        function startStage(idx) {
+            mode = 'stage';
+            currentStageIdx = idx;
+            currentStage = STAGES[idx];
+            timeLeft = currentStage.duration;
+
+            hudStageNum.textContent = `第 ${currentStage.id} 關`;
+            hudStageName.textContent = currentStage.name;
+            hudScoreLabel.textContent = '分數 / 目標';
+            targetSep.style.display = 'inline';
+            targetEl.style.display = 'inline';
+            targetEl.textContent = currentStage.target;
+
+            stageBars.style.display = 'flex';
+            infiniteHud.classList.remove('show');
+            timerLabel.textContent = '時間';
+            timerLabel.className = 'bar-label';
+
+            resetCommon();
+        }
+
+        function startInfinite() {
+            if (!isInfiniteUnlocked()) return;
+            mode = 'infinite';
+            lives = 3;
+            infHits = 0;
+            infLevel = 1;
+
+            hudStageNum.textContent = '無盡模式';
+            hudStageName.textContent = '∞ 無盡敲打';
+            hudScoreLabel.textContent = '目前分數';
+            targetSep.style.display = 'none';
+            targetEl.style.display = 'none';
+
+            stageBars.style.display = 'none';
+            infiniteHud.classList.add('show');
+
+            resetCommon();
+        }
+
+        function getActiveParams() {
+            if (mode === 'stage') {
+                return {
+                    bpm: isFever ? currentStage.bpm * 1.2 : currentStage.bpm,
+                    kaRate: currentStage.kaRate,
+                    doubleRate: currentStage.doubleRate,
+                    travelSpeed: (isFever ? 0.58 : 0.46) + (currentStage.id - 1) * 0.04
+                };
+            }
+            const lvl = infLevel - 1;
+            return {
+                bpm: 112 + lvl * 12,
+                kaRate: Math.min(0.55, 0.25 + lvl * 0.05),
+                doubleRate: Math.min(0.55, 0.1 + lvl * 0.07),
+                travelSpeed: Math.min(0.95, 0.5 + lvl * 0.045)
+            };
+        }
+
+        function spawnNote(type, delayOffsetSec = 0, travelSpeed = 0.5) {
             const el = document.createElement('div');
             el.className = `note-el ${type === 'don' ? 'note-don' : 'note-ka'}`;
             el.textContent = type === 'don' ? '咚' : '咔';
             el.style.left = '108%';
             notesLayer.appendChild(el);
-
             notes.push({
                 id: noteId++,
                 type,
                 el,
-                progress: -delayOffsetSec * (isFever ? 0.62 : 0.48), // 0 = 抵達右側起點, 1 = 到達判定圈 (16%)
+                progress: -delayOffsetSec * travelSpeed,
                 hit: false
             });
         }
@@ -928,53 +1518,45 @@
             const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
             lastFrameTime = now;
 
-            // 倒數計時
-            timeLeft = Math.max(0, timeLeft - dt);
-            timeText.textContent = `${Math.ceil(timeLeft)}s`;
-            timeBar.style.width = `${(timeLeft / currentStage.duration) * 100}%`;
+            if (mode === 'stage') {
+                timeLeft = Math.max(0, timeLeft - dt);
+                timeText.textContent = `${Math.ceil(timeLeft)}s`;
+                timeBar.style.width = `${(timeLeft / currentStage.duration) * 100}%`;
 
-            // 最後 10 秒進入狂熱加速模式
-            if (!isFever && timeLeft <= FEVER_SECONDS && timeLeft > 0) {
-                isFever = true;
-                feverBadge.classList.remove('hidden');
-                feverGlow.classList.add('active');
-                timerLabel.textContent = '狂熱';
-                timerLabel.className = 'text-[10px] font-black text-red-700 w-7 shrink-0 animate-pulse';
-            }
-
-            if (timeLeft <= 0) {
-                endStage();
-                return;
-            }
-
-            // 節拍生成音符（Fever 時速度提升）
-            const effectiveBpm = isFever ? currentStage.bpm * 1.18 : currentStage.bpm;
-            const beatInterval = 60 / effectiveBpm;
-            beatTimer -= dt;
-
-            if (beatTimer <= 0 && timeLeft > 1.8) {
-                beatTimer += beatInterval;
-                playBgmBeat();
-
-                const type = Math.random() < currentStage.kaRate ? 'ka' : 'don';
-                spawnNote(type, 0);
-
-                // 高關卡雙音符連打
-                if (Math.random() < currentStage.doubleRate) {
-                    const secondType = Math.random() < currentStage.kaRate ? 'ka' : 'don';
-                    spawnNote(secondType, beatInterval * 0.5);
+                if (!isFever && timeLeft <= FEVER_SECONDS && timeLeft > 0) {
+                    isFever = true;
+                    feverBadge.style.display = 'inline-block';
+                    feverGlow.classList.add('active');
+                    timerLabel.textContent = '狂熱';
+                    timerLabel.className = 'bar-label fever';
+                    playFanfare('fever');
+                }
+                if (timeLeft <= 0) {
+                    endStage();
+                    return;
                 }
             }
 
-            // 更新所有音符位置（104% -> 16% 為判定圈）
-            const travelSpeed = (isFever ? 0.58 : 0.46) + (currentStage.stage - 1) * 0.04;
+            const p = getActiveParams();
+            const beatInterval = 60 / p.bpm;
+            beatTimer -= dt;
+
+            const canSpawn = mode === 'infinite' || timeLeft > 1.8;
+            if (beatTimer <= 0 && canSpawn) {
+                beatTimer += beatInterval;
+                playBgmBeat();
+                spawnNote(Math.random() < p.kaRate ? 'ka' : 'don', 0, p.travelSpeed);
+                if (Math.random() < p.doubleRate) {
+                    spawnNote(Math.random() < p.kaRate ? 'ka' : 'don', beatInterval * 0.5, p.travelSpeed);
+                }
+            }
+
             for (let i = notes.length - 1; i >= 0; i--) {
                 const n = notes[i];
-                n.progress += dt * travelSpeed;
+                n.progress += dt * p.travelSpeed;
                 const leftPct = 104 - n.progress * (104 - 16);
                 n.el.style.left = `${leftPct}%`;
 
-                // 漏接判定 (超過判定圈太多)
                 if (!n.hit && n.progress > 1.16) {
                     n.hit = true;
                     n.el.remove();
@@ -987,14 +1569,13 @@
         }
 
         /* =========================================================
-           6. 打擊輸入與判定
+           6. 打擊輸入、判定與無盡扣血
         ========================================================= */
         function handleDrumInput(type) {
             if (!isPlaying) return;
             initAudio();
             playDrumSound(type);
 
-            // 判定圈與按鈕回饋
             hitZone.classList.remove('flash-don', 'flash-ka');
             void hitZone.offsetWidth;
             hitZone.classList.add(type === 'don' ? 'flash-don' : 'flash-ka');
@@ -1004,22 +1585,21 @@
             btn.classList.add('pressed');
             setTimeout(() => btn.classList.remove('pressed'), 85);
 
-            // 貓貓揮打動畫
             maomaoBox.innerHTML = getMaomaoSVG('strike');
             maomaoBox.classList.remove('maomao-strike');
             void maomaoBox.offsetWidth;
             maomaoBox.classList.add('maomao-strike');
-            clearTimeout(maomaoResetTimer);
-            maomaoResetTimer = setTimeout(() => {
+            clearTimeout(maomaoTimer);
+            maomaoTimer = setTimeout(() => {
                 maomaoBox.innerHTML = getMaomaoSVG(combo >= 8 ? 'happy' : 'calm');
             }, 220);
 
-            // 尋找判定圈內最近的音符
+            // 找判定圈內最近音符
             let bestIdx = -1;
             let bestDist = Infinity;
             for (let i = 0; i < notes.length; i++) {
                 const n = notes[i];
-                if (n.hit || n.type !== type) continue;
+                if (n.hit) continue;
                 const dist = Math.abs(n.progress - 1.0);
                 if (dist < bestDist) {
                     bestDist = dist;
@@ -1029,14 +1609,19 @@
 
             if (bestIdx !== -1 && bestDist <= 0.16) {
                 const hitNote = notes[bestIdx];
-                hitNote.hit = true;
-                hitNote.el.remove();
-                notes.splice(bestIdx, 1);
-
-                const result = bestDist <= 0.085 ? 'perfect' : 'good';
-                onJudge(result);
+                if (hitNote.type === type) {
+                    hitNote.hit = true;
+                    hitNote.el.remove();
+                    notes.splice(bestIdx, 1);
+                    onJudge(bestDist <= 0.085 ? 'perfect' : 'good');
+                } else {
+                    // 打錯鼓面（無盡模式扣 1 條命）
+                    hitNote.hit = true;
+                    hitNote.el.remove();
+                    notes.splice(bestIdx, 1);
+                    onJudge('wrong');
+                }
             } else {
-                // 空敲不扣分，但有輕微動畫
                 triggerRakanHit(false);
             }
         }
@@ -1045,28 +1630,46 @@
             if (result === 'perfect') {
                 combo++;
                 if (combo > maxCombo) maxCombo = combo;
-                const pts = (isFever ? 120 : 100) + Math.min(80, combo * 4);
-                score += pts;
+                score += (isFever ? 120 : 100) + Math.min(80, combo * 4);
                 showJudge('良 Perfect!', '#d97706');
                 triggerRakanHit(true);
+                registerInfiniteHit();
             } else if (result === 'good') {
                 combo++;
                 if (combo > maxCombo) maxCombo = combo;
-                const pts = isFever ? 75 : 60;
-                score += pts;
+                score += isFever ? 75 : 60;
                 showJudge('可 Good!', '#0284c7');
                 triggerRakanHit(true);
+                registerInfiniteHit();
             } else {
                 combo = 0;
-                showJudge('不可 Miss', '#dc2626');
+                showJudge(result === 'wrong' ? '打錯鼓面!' : '不可 Miss', '#dc2626');
+                if (mode === 'infinite') {
+                    lives = Math.max(0, lives - 1);
+                    updateHUD();
+                    if (lives <= 0) {
+                        endInfinite();
+                        return;
+                    }
+                }
             }
-
-            moodBadge.classList.toggle('hidden', combo < 8);
+            moodBadge.style.display = combo >= 8 ? 'inline-block' : 'none';
             updateHUD();
         }
 
+        function registerInfiniteHit() {
+            if (mode !== 'infinite') return;
+            infHits++;
+            const newLv = 1 + Math.floor(infHits / 15);
+            if (newLv > infLevel) {
+                infLevel = newLv;
+                playFanfare('fever');
+                showJudge(`⚡ 加速 LV.${infLevel}!`, '#166534');
+            }
+        }
+
         function showJudge(text, color) {
-            judgeDisplay.innerHTML = `<span class="judge-text" style="color:${color}">${text}</span>`;
+            judgeDisplay.innerHTML = `<span class="judge-pop" style="color:${color}">${text}</span>`;
         }
 
         function triggerRakanHit(spawnExtras) {
@@ -1074,14 +1677,13 @@
             rakanBox.classList.remove('rakan-hit');
             void rakanBox.offsetWidth;
             rakanBox.classList.add('rakan-hit');
-            clearTimeout(rakanResetTimer);
-            rakanResetTimer = setTimeout(() => {
+            clearTimeout(rakanTimer);
+            rakanTimer = setTimeout(() => {
                 rakanBox.innerHTML = getRakanSVG('smug');
             }, 280);
 
             if (!spawnExtras) return;
 
-            // 飛出黑白圍棋子
             const rect = stageArena.getBoundingClientRect();
             const originX = rect.width * 0.78;
             const originY = rect.height * 0.42;
@@ -1099,78 +1701,115 @@
                 setTimeout(() => st.remove(), 560);
             }
 
-            // 偶爾冒出羅漢吐槽文字
-            if (Math.random() < 0.45) {
-                const msg = document.createElement('div');
-                msg.className = 'float-msg';
-                msg.textContent = QUIPS[Math.floor(Math.random() * QUIPS.length)];
-                msg.style.left = `${originX - 10}px`;
-                msg.style.top = `${originY - 12}px`;
-                msg.style.color = '#b91c1c';
-                stageArena.appendChild(msg);
-                setTimeout(() => msg.remove(), 660);
+            if (Math.random() < 0.42) {
+                const q = document.createElement('div');
+                q.className = 'float-quip';
+                q.textContent = QUIPS[Math.floor(Math.random() * QUIPS.length)];
+                q.style.left = `${originX - 10}px`;
+                q.style.top = `${originY - 12}px`;
+                stageArena.appendChild(q);
+                setTimeout(() => q.remove(), 680);
             }
         }
 
         function updateHUD() {
             scoreEl.textContent = score;
             comboEl.textContent = `${combo}x`;
-            const pct = Math.min(100, Math.round((score / currentStage.target) * 100));
-            goalBar.style.width = `${pct}%`;
-            goalPct.textContent = `${pct}%`;
+            if (mode === 'stage') {
+                const pct = Math.min(100, Math.round((score / currentStage.target) * 100));
+                goalBar.style.width = `${pct}%`;
+                goalPct.textContent = `${pct}%`;
+            } else {
+                infLivesEl.textContent = '🌿'.repeat(lives) + '🥀'.repeat(3 - lives);
+                infLevelBadge.textContent = `LV.${infLevel}`;
+                infHitsEl.textContent = infHits;
+            }
         }
 
         function endStage() {
             isPlaying = false;
             isFever = false;
             cancelAnimationFrame(rafId);
-            feverBadge.classList.add('hidden');
+            feverBadge.style.display = 'none';
             feverGlow.classList.remove('active');
-            moodBadge.classList.add('hidden');
+            moodBadge.style.display = 'none';
             notesLayer.innerHTML = '';
             notes = [];
 
             if (score >= currentStage.target) {
-                playResultSound(true);
+                playFanfare('win');
+                const wasUnlocked = isInfiniteUnlocked();
                 const ratio = score / currentStage.target;
-                const stars = ratio >= 1.5 ? 3 : (ratio >= 1.2 ? 2 : 1);
+                const stars = ratio >= 1.45 ? 3 : (ratio >= 1.2 ? 2 : 1);
 
-                if (currentStage.stage < STAGES.length && currentStage.stage + 1 > saveData.maxUnlocked) {
-                    saveData.maxUnlocked = currentStage.stage + 1;
+                if (stars > (starsMap[currentStage.id] || 0)) {
+                    starsMap[currentStage.id] = stars;
+                    saveStars(starsMap);
                 }
-                if (stars > (saveData.stars[currentStage.stage] || 0)) {
-                    saveData.stars[currentStage.stage] = stars;
-                }
-                writeSave(saveData);
 
-                const isLast = currentStage.stage === STAGES.length;
+                const isLast = currentStage.id === STAGES.length;
+                const newlyUnlocked = !wasUnlocked && isInfiniteUnlocked();
+
                 document.getElementById('clear-subtitle').textContent = isLast ? 'ALL STAGES CLEAR' : 'STAGE CLEAR';
-                document.getElementById('clear-title').textContent = isLast ? '宮廷全制霸！' : `第 ${currentStage.stage} 關過關！`;
+                document.getElementById('clear-title').textContent = isLast ? '宮廷全制霸！' : `第 ${currentStage.id} 關過關！`;
                 document.getElementById('clear-score').textContent = score;
                 document.getElementById('clear-combo').textContent = `${maxCombo}x`;
+                document.getElementById('unlock-inf-banner').style.display = newlyUnlocked ? 'block' : 'none';
 
                 const sw = document.getElementById('clear-stars');
                 sw.innerHTML = '';
                 for (let i = 0; i < 3; i++) {
                     const sp = document.createElement('span');
                     sp.textContent = i < stars ? '★' : '☆';
-                    sp.className = `star-pop ${i < stars ? 'text-amber-500 drop-shadow' : 'text-stone-300'}`;
+                    sp.className = 'star-pop';
+                    sp.style.color = i < stars ? '#d97706' : '#d6d3d1';
                     sp.style.animationDelay = `${i * 0.14}s`;
                     sw.appendChild(sp);
                 }
 
-                document.getElementById('next-stage-btn').textContent = isLast ? '返回選關' : `前往第 ${currentStage.stage + 1} 關`;
+                document.getElementById('next-stage-btn').textContent = isLast ? '挑戰 ∞ 無盡敲打模式' : `前往第 ${currentStage.id + 1} 關`;
                 clearModal.classList.remove('hidden');
             } else {
-                playResultSound(false);
+                playFanfare('fail');
+                document.getElementById('fail-emoji').textContent = '🍵';
+                document.getElementById('fail-subtitle').textContent = 'STAGE FAILED';
+                document.getElementById('fail-title').textContent = '差一點就能敲昏羅漢！';
+                document.getElementById('fail-score-label').textContent = '本關分數';
                 document.getElementById('fail-score').textContent = score;
-                document.getElementById('fail-target').textContent = currentStage.target;
+                document.getElementById('fail-extra-label').textContent = '目標分數';
+                document.getElementById('fail-extra').textContent = currentStage.target;
+                document.getElementById('fail-best-wrap').style.display = 'none';
                 failModal.classList.remove('hidden');
             }
         }
 
+        function endInfinite() {
+            isPlaying = false;
+            cancelAnimationFrame(rafId);
+            playFanfare('fail');
+            notesLayer.innerHTML = '';
+            notes = [];
+
+            const isNew = score > infBest;
+            if (isNew) {
+                infBest = score;
+                saveInfBest(infBest);
+            }
+
+            document.getElementById('fail-emoji').textContent = isNew ? '👑' : '🔥';
+            document.getElementById('fail-subtitle').textContent = isNew ? 'NEW HIGH SCORE' : 'GAME OVER';
+            document.getElementById('fail-title').textContent = `無盡模式・止步 LV.${infLevel}`;
+            document.getElementById('fail-score-label').textContent = '本次得分';
+            document.getElementById('fail-score').textContent = score;
+            document.getElementById('fail-extra-label').textContent = '最高連擊';
+            document.getElementById('fail-extra').textContent = `${maxCombo}x`;
+            document.getElementById('fail-best-wrap').style.display = 'block';
+            document.getElementById('fail-best-score').textContent = infBest;
+            failModal.classList.remove('hidden');
+        }
+
         /* =========================================================
-           7. 事件綁定（觸控 pointerdown + 鍵盤）
+           7. 按鍵、觸控與選單事件
         ========================================================= */
         btnDon.addEventListener('pointerdown', (e) => { e.preventDefault(); handleDrumInput('don'); });
         btnKa.addEventListener('pointerdown', (e) => { e.preventDefault(); handleDrumInput('ka'); });
@@ -1178,40 +1817,54 @@
         window.addEventListener('keydown', (e) => {
             if (e.repeat) return;
             const k = e.key.toLowerCase();
-            if (k === 'd' || k === 'f') handleDrumInput('don');
-            else if (k === 'j' || k === 'k') handleDrumInput('ka');
+            if (k === 'd' || k === 'f' || e.key === 'ArrowLeft') handleDrumInput('don');
+            else if (k === 'j' || k === 'k' || e.key === 'ArrowRight') handleDrumInput('ka');
         });
 
         function openSelect() {
             isPlaying = false;
             isFever = false;
             cancelAnimationFrame(rafId);
-            feverBadge.classList.add('hidden');
+            feverBadge.style.display = 'none';
             feverGlow.classList.remove('active');
             clearModal.classList.add('hidden');
             failModal.classList.add('hidden');
-            renderStageSelect();
+            renderMenu();
             selectModal.classList.remove('hidden');
         }
+
+        infiniteBtn.addEventListener('click', () => {
+            if (!isInfiniteUnlocked()) return;
+            initAudio();
+            startInfinite();
+        });
 
         document.getElementById('open-select-btn').addEventListener('click', openSelect);
         document.getElementById('clear-select-btn').addEventListener('click', openSelect);
         document.getElementById('fail-select-btn').addEventListener('click', openSelect);
-        document.getElementById('retry-btn').addEventListener('click', () => startStage(currentStageIdx));
+        document.getElementById('retry-btn').addEventListener('click', () => {
+            if (mode === 'infinite') startInfinite();
+            else startStage(currentStageIdx);
+        });
         document.getElementById('next-stage-btn').addEventListener('click', () => {
             if (currentStageIdx < STAGES.length - 1) startStage(currentStageIdx + 1);
+            else if (isInfiniteUnlocked()) startInfinite();
             else openSelect();
         });
 
-        document.getElementById('sound-btn').addEventListener('click', () => {
+        soundBtn.addEventListener('click', () => {
             initAudio();
             soundEnabled = !soundEnabled;
-            soundOnIcon.classList.toggle('hidden', !soundEnabled);
-            soundOffIcon.classList.toggle('hidden', soundEnabled);
+            soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
         });
 
-        // 啟動選關介面
-        renderStageSelect();
+        bgmBtn.addEventListener('click', () => {
+            initAudio();
+            bgmEnabled = !bgmEnabled;
+            bgmBtn.style.opacity = bgmEnabled ? '1' : '0.45';
+        });
+
+        renderMenu();
     </script>
 </body>
 </html>

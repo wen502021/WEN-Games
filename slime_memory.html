@@ -2,14 +2,30 @@
 <html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>轉生史萊姆：魔物國記憶翻牌</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>轉生史萊姆：記憶翻牌（闖關＋無盡模式）</title>
     <style>
-        /* 基礎設定與 iPhone 觸控優化 */
+        /* =========================================================
+           1. 全域變數與深藍紫魔法奇幻配色
+        ========================================================= */
+        :root {
+            --bg-1: #0b1224;
+            --bg-2: #162447;
+            --bg-3: #1b1f3b;
+            --cyan: #38bdf8;
+            --cyan-glow: rgba(56, 189, 248, 0.35);
+            --gold: #fbbf24;
+            --gold-dark: #b45309;
+            --text-main: #f8fafc;
+            --text-muted: #cbd5e1;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+        }
+
         * {
             box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
@@ -23,94 +39,237 @@
             width: 100%;
             height: 100dvh;
             overflow: hidden;
-            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
             touch-action: manipulation;
-            background: radial-gradient(circle at 50% 15%, #3b2d8a 0%, #1e1b4b 50%, #0b0f26 100%);
-            color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+            background: radial-gradient(circle at 50% 10%, #2a1f66 0%, var(--bg-2) 48%, var(--bg-1) 100%);
+            color: var(--text-main);
         }
 
-        /* 動態背景星塵 */
-        .magic-orb {
+        /* 飄浮魔法粒子 */
+        .magic-bg {
             position: fixed;
-            border-radius: 50%;
+            inset: 0;
+            overflow: hidden;
             pointer-events: none;
-            filter: blur(1px);
-            animation: floatOrb linear infinite;
             z-index: 0;
         }
 
-        @keyframes floatOrb {
+        .magic-orb {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0;
+            animation: orbFloat linear infinite;
+        }
+
+        @keyframes orbFloat {
             0% { transform: translateY(105dvh) scale(0.7); opacity: 0; }
-            20% { opacity: 0.55; }
-            80% { opacity: 0.55; }
-            100% { transform: translateY(-10dvh) scale(1.15); opacity: 0; }
+            20% { opacity: 0.6; }
+            80% { opacity: 0.5; }
+            100% { transform: translateY(-10dvh) scale(1.2); opacity: 0; }
         }
 
         /* 主容器（手機滿版、電腦置中） */
         #app-shell {
             position: relative;
-            z-index: 10;
+            z-index: 2;
             width: 100%;
             height: 100dvh;
             max-width: 480px;
             margin: 0 auto;
             display: flex;
             flex-direction: column;
-            padding: 10px 10px 12px 10px;
+            padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) calc(12px + var(--safe-bottom)) calc(12px + var(--safe-left));
+            gap: 10px;
+        }
+
+        /* 金邊奇幻卡片面板 */
+        .rpg-card {
+            background: linear-gradient(180deg, rgba(24, 28, 68, 0.94) 0%, rgba(12, 18, 36, 0.96) 100%);
+            border: 2px solid var(--gold);
+            border-radius: 20px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 245, 190, 0.25);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        /* =========================================================
+           2. 頂部 HUD 狀態列
+        ========================================================= */
+        .hud {
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .hud-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
             gap: 8px;
         }
 
-        /* 魔物國金邊玻璃面板 */
-        .rpg-panel {
-            background: linear-gradient(180deg, rgba(30, 27, 75, 0.9) 0%, rgba(15, 23, 42, 0.92) 100%);
-            border: 2px solid #f5c542;
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 245, 190, 0.3);
-            backdrop-filter: blur(8px);
+        .hud-title-group {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.2;
+            min-width: 0;
         }
 
-        /* 立體金色按鈕 */
-        .btn-gold {
-            background: linear-gradient(180deg, #ffe066 0%, #f5b921 100%);
-            border: 2.5px solid #fff8d6;
-            color: #4a2a00;
-            box-shadow: 0 5px 0 #9e6700, 0 10px 22px rgba(245, 185, 33, 0.3);
-            transition: transform 0.1s, box-shadow 0.1s;
-        }
-        .btn-gold:active {
-            transform: translateY(3px);
-            box-shadow: 0 2px 0 #9e6700;
+        .hud-stage-label {
+            font-size: 10px;
+            font-weight: 900;
+            color: #fde047;
+            letter-spacing: 0.04em;
         }
 
-        .btn-secondary {
-            background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
-            border: 2px solid #94a3b8;
-            color: #f1f5f9;
-            box-shadow: 0 4px 0 #0f172a;
-            transition: transform 0.1s, box-shadow 0.1s;
+        .hud-stage-name {
+            font-size: 14px;
+            font-weight: 900;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-        .btn-secondary:active {
-            transform: translateY(2px);
-            box-shadow: 0 2px 0 #0f172a;
+
+        .hud-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
         }
 
         .icon-btn {
             background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
-            border: 1.5px solid #f5c542;
+            border: 1.5px solid var(--gold);
             color: #fef08a;
+            border-radius: 12px;
+            height: 34px;
+            min-width: 34px;
+            padding: 0 10px;
+            font-size: 12px;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
             box-shadow: 0 3px 0 #78550d;
-            transition: transform 0.1s;
+            transition: transform 0.08s;
         }
+
         .icon-btn:active {
             transform: translateY(2px);
             box-shadow: 0 1px 0 #78550d;
         }
 
-        /* 3D 記憶卡片容器 */
-        .card-scene {
-            perspective: 900px;
+        .hud-stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        .stat-pill {
+            background: rgba(15, 23, 42, 0.78);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 11px;
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 10px;
+            font-weight: 800;
+            color: #94a3b8;
+        }
+
+        .stat-val {
+            font-size: 14px;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .val-time { color: #fde68a; }
+        .val-time.danger { color: #fb7185; animation: pulseDanger 0.55s infinite alternate; }
+        .val-score { color: #7dd3fc; }
+        .val-pairs { color: #6ee7b7; }
+
+        @keyframes pulseDanger {
+            from { opacity: 1; }
+            to { opacity: 0.45; }
+        }
+
+        /* 倒數時間條 */
+        .time-track {
             width: 100%;
+            height: 6px;
+            background: rgba(15, 23, 42, 0.9);
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+        }
+
+        .time-fill {
             height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #38bdf8 0%, #fbbf24 65%, #f43f5e 100%);
+            transition: width 0.12s linear;
+            border-radius: 999px;
+        }
+
+        /* =========================================================
+           3. 記憶翻牌主舞台與 3D 翻轉卡片
+        ========================================================= */
+        .board-area {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        #status-banner {
+            position: absolute;
+            top: 2px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 15;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1.5px solid #fbbf24;
+            color: #fef08a;
+            font-size: 12px;
+            font-weight: 900;
+            padding: 4px 14px;
+            border-radius: 999px;
+            white-space: nowrap;
+            pointer-events: none;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        #status-banner.show {
+            opacity: 1;
+        }
+
+        .card-grid {
+            width: 100%;
+            max-width: 440px;
+            display: grid;
+            gap: 8px;
+            padding: 6px;
+        }
+
+        .memory-card {
+            position: relative;
+            aspect-ratio: 3 / 4;
+            perspective: 700px;
             cursor: pointer;
+        }
+
+        .memory-card.matched {
+            pointer-events: none;
         }
 
         .card-inner {
@@ -118,344 +277,684 @@
             width: 100%;
             height: 100%;
             transform-style: preserve-3d;
-            transition: transform 0.42s cubic-bezier(0.25, 0.8, 0.25, 1.15);
-            border-radius: 14px;
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
-        .card-scene.is-flipped .card-inner,
-        .card-scene.is-matched .card-inner {
+        .memory-card.flipped .card-inner,
+        .memory-card.matched .card-inner {
             transform: rotateY(180deg);
         }
 
         .card-face {
             position: absolute;
             inset: 0;
+            border-radius: 14px;
             backface-visibility: hidden;
             -webkit-backface-visibility: hidden;
-            border-radius: 14px;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
+            padding: 4px;
             overflow: hidden;
         }
 
-        /* 卡片背面：魔法陣風格 */
+        /* 卡片背面（魔法陣） */
         .card-back {
-            background: linear-gradient(145deg, #2e246e 0%, #17153b 100%);
-            border: 2.5px solid #f5c542;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 0 14px rgba(56, 189, 248, 0.28);
+            background: linear-gradient(155deg, #1e1b4b 0%, #0f172a 100%);
+            border: 2px solid var(--gold);
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(56, 189, 248, 0.22);
         }
 
-        /* 卡片正面：亮色奇幻卡面 */
+        /* 卡片正面（Q 版角色） */
         .card-front {
-            background: linear-gradient(180deg, #f0f9ff 0%, #e0e7ff 100%);
-            border: 2.5px solid #38bdf8;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 0 12px rgba(255, 255, 255, 0.9);
             transform: rotateY(180deg);
-            padding: 4px;
+            background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%);
+            border: 2.5px solid #38bdf8;
+            box-shadow: 0 5px 12px rgba(0, 0, 0, 0.35);
+            color: #0f172a;
         }
 
-        /* 配對成功發光彈跳特效 */
-        .card-scene.is-matched .card-front {
-            border-color: #fde047;
-            background: linear-gradient(180deg, #fefce8 0%, #e0f2fe 100%);
-            box-shadow: 0 0 18px rgba(250, 204, 21, 0.85), inset 0 0 12px rgba(253, 224, 71, 0.5);
+        .card-front.trap-style {
+            background: linear-gradient(180deg, #f3e8ff 0%, #e9d5ff 100%);
+            border-color: #9333ea;
         }
 
-        .card-scene.just-matched .card-inner {
-            animation: matchPop 0.45s ease-out;
+        .memory-card.matched .card-front {
+            border-color: #fbbf24;
+            box-shadow: 0 0 14px rgba(251, 191, 36, 0.65);
+            animation: matchPop 0.35s ease;
         }
 
         @keyframes matchPop {
             0% { transform: rotateY(180deg) scale(1); }
-            40% { transform: rotateY(180deg) scale(1.12); }
-            75% { transform: rotateY(180deg) scale(0.95); }
+            50% { transform: rotateY(180deg) scale(1.08); }
             100% { transform: rotateY(180deg) scale(1); }
         }
 
-        /* 配對失敗輕微晃動 */
-        .card-scene.is-mismatch .card-inner {
-            animation: mismatchShake 0.36s ease-in-out;
+        .card-icon {
+            width: 80%;
+            height: 70%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
 
-        @keyframes mismatchShake {
-            0%, 100% { transform: rotateY(180deg) translateX(0); }
-            20% { transform: rotateY(180deg) translateX(-6px); }
-            40% { transform: rotateY(180deg) translateX(6px); }
-            60% { transform: rotateY(180deg) translateX(-4px); }
-            80% { transform: rotateY(180deg) translateX(4px); }
+        .card-name {
+            font-size: clamp(9px, 2.4vw, 11px);
+            font-weight: 900;
+            color: #1e293b;
+            line-height: 1.1;
+            margin-top: 2px;
+            white-space: nowrap;
         }
 
-        /* 倒數條緊急閃爍 */
-        .timer-danger {
-            animation: pulseBar 0.6s infinite alternate;
+        /* 錯誤震動與扣秒浮動文字 */
+        .shake-board {
+            animation: shakeBoard 0.3s ease;
         }
 
-        @keyframes pulseBar {
-            from { filter: brightness(1); }
-            to { filter: brightness(1.35); }
+        @keyframes shakeBoard {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            50% { transform: translateX(6px); }
+            75% { transform: translateX(-4px); }
         }
 
-        /* 彈窗遮罩 */
+        .float-penalty {
+            position: fixed;
+            top: 44%;
+            left: 50%;
+            transform: translate(-50%, 0);
+            font-size: 22px;
+            font-weight: 900;
+            color: #fb7185;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+            pointer-events: none;
+            z-index: 60;
+            animation: floatUpFade 0.75s ease-out forwards;
+        }
+
+        @keyframes floatUpFade {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+            30% { opacity: 1; transform: translate(-50%, -18px) scale(1.15); }
+            100% { opacity: 0; transform: translate(-50%, -52px) scale(0.95); }
+        }
+
+        /* 底部小提示 */
+        .footer-tip {
+            text-align: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: #cbd5e1;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 999px;
+            padding: 5px 12px;
+            flex-shrink: 0;
+        }
+
+        /* =========================================================
+           4. 彈窗與選關介面
+        ========================================================= */
         .modal-backdrop {
-            background: rgba(2, 6, 23, 0.78);
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            background: rgba(2, 6, 23, 0.82);
             backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
         }
 
-        /* 慶祝星星彈跳 */
-        .star-pop {
-            animation: starBounce 0.5s cubic-bezier(0.22, 1.5, 0.36, 1) both;
+        .modal-backdrop.hidden {
+            display: none !important;
         }
+
+        .modal-card {
+            width: 100%;
+            max-width: 380px;
+            max-height: 90dvh;
+            padding: 20px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        .hero-icon {
+            width: 68px;
+            height: 68px;
+            animation: heroBob 2.6s ease-in-out infinite;
+        }
+
+        @keyframes heroBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .kicker {
+            margin: 0;
+            font-size: 10px;
+            font-weight: 900;
+            letter-spacing: 0.14em;
+            color: #7dd3fc;
+        }
+
+        .main-title {
+            margin: 2px 0 0;
+            font-size: 22px;
+            font-weight: 900;
+            color: #fde68a;
+            line-height: 1.25;
+        }
+
+        .main-title span {
+            color: #ffffff;
+            font-size: 17px;
+        }
+
+        .stage-list {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stage-btn {
+            width: 100%;
+            border-radius: 15px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-align: left;
+            border: 2px solid rgba(251, 191, 36, 0.82);
+            background: rgba(15, 23, 42, 0.88);
+            color: #f8fafc;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .stage-btn:active {
+            transform: scale(0.98);
+        }
+
+        .stage-btn.locked {
+            border-color: rgba(100, 116, 139, 0.5);
+            background: rgba(15, 23, 42, 0.5);
+            opacity: 0.6;
+        }
+
+        .stage-btn-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stage-badge {
+            font-size: 10px;
+            font-weight: 900;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: #fbbf24;
+            color: #451a03;
+        }
+
+        .stage-btn.locked .stage-badge {
+            background: #475569;
+            color: #cbd5e1;
+        }
+
+        .stage-name {
+            font-size: 14px;
+            font-weight: 900;
+        }
+
+        .stage-desc {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #cbd5e1;
+            margin-top: 2px;
+        }
+
+        .stage-stars {
+            font-size: 14px;
+            font-weight: 900;
+            color: #fde047;
+            margin-left: 8px;
+            flex-shrink: 0;
+        }
+
+        /* ∞ 無盡翻牌模式按鈕 */
+        .infinite-btn {
+            width: 100%;
+            border-radius: 16px;
+            padding: 11px 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            transition: transform 0.1s;
+        }
+
+        .infinite-btn.unlocked {
+            background: linear-gradient(135deg, #0f172a 0%, #0369a1 50%, #1d4ed8 100%);
+            border: 2.5px solid #fde047;
+            color: #fef9c3;
+            cursor: pointer;
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.72), 0 0 26px rgba(251, 191, 36, 0.45), 0 4px 0 #0c4a6e;
+            animation: infPulse 1.8s ease-in-out infinite alternate;
+        }
+
+        .infinite-btn.unlocked:active {
+            transform: scale(0.98);
+        }
+
+        @keyframes infPulse {
+            from { box-shadow: 0 0 12px rgba(56, 189, 248, 0.55), 0 0 18px rgba(251, 191, 36, 0.35), 0 4px 0 #0c4a6e; }
+            to { box-shadow: 0 0 22px rgba(125, 211, 252, 0.95), 0 0 34px rgba(253, 224, 71, 0.75), 0 4px 0 #0c4a6e; }
+        }
+
+        .infinite-btn.locked {
+            background: rgba(15, 23, 42, 0.65);
+            border: 2px dashed rgba(148, 163, 184, 0.65);
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .inf-title { font-size: 14px; font-weight: 900; }
+        .inf-sub { font-size: 10px; font-weight: 700; opacity: 0.92; }
+
+        /* 通用按鈕 */
+        .btn-gold {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 15px;
+            background: linear-gradient(180deg, #ffe066 0%, #f5b921 100%);
+            border: 2.5px solid #fff8d6;
+            color: #452600;
+            font-size: 16px;
+            font-weight: 900;
+            box-shadow: 0 4px 0 #996300;
+            cursor: pointer;
+        }
+
+        .btn-gold:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #996300;
+        }
+
+        .btn-sec {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+            border: 2px solid #94a3b8;
+            color: #f8fafc;
+            font-size: 13px;
+            font-weight: 800;
+            box-shadow: 0 3px 0 #0f172a;
+            cursor: pointer;
+        }
+
+        .btn-sec:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #0f172a;
+        }
+
+        .stars-row {
+            display: flex;
+            gap: 8px;
+            font-size: 38px;
+            line-height: 1;
+        }
+
+        .star-pop {
+            animation: starBounce 0.45s cubic-bezier(0.22, 1.5, 0.36, 1) both;
+        }
+
         @keyframes starBounce {
             0% { transform: scale(0) rotate(-30deg); opacity: 0; }
             100% { transform: scale(1) rotate(0deg); opacity: 1; }
         }
+
+        .result-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .result-cell {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 12px;
+            padding: 8px 6px;
+        }
+
+        .result-label { font-size: 10px; font-weight: 700; color: #94a3b8; }
+        .result-val { font-size: 20px; font-weight: 900; color: #7dd3fc; font-variant-numeric: tabular-nums; }
     </style>
 </head>
 <body>
 
-    <!-- 背景漂浮魔法粒子 -->
-    <div id="orb-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+    <div class="magic-bg" id="magic-bg" aria-hidden="true"></div>
 
     <div id="app-shell">
-        <!-- 頂部狀態列 -->
-        <header class="rpg-panel rounded-2xl px-3 py-2 flex flex-col gap-1.5 shrink-0">
-            <div class="flex items-center justify-between gap-2">
-                <!-- 關卡與步數 -->
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="flex flex-col leading-tight">
-                        <span class="text-[10px] font-bold text-amber-300 tracking-wider">目前關卡</span>
-                        <span id="stage-label" class="text-base font-black text-sky-300 whitespace-nowrap">第 1 關</span>
-                    </div>
-                    <div class="h-6 w-[1.5px] bg-amber-400/35 rounded-full"></div>
-                    <div class="flex flex-col leading-tight">
-                        <span class="text-[10px] font-bold text-amber-300 tracking-wider">配對</span>
-                        <span class="text-sm font-black text-emerald-300 tabular-nums"><span id="matched-count">0</span>/<span id="total-pairs">4</span></span>
-                    </div>
-                    <div class="h-6 w-[1.5px] bg-amber-400/35 rounded-full"></div>
-                    <div class="flex flex-col leading-tight">
-                        <span class="text-[10px] font-bold text-amber-300 tracking-wider">步數</span>
-                        <span id="moves-display" class="text-sm font-black text-amber-100 tabular-nums">0</span>
-                    </div>
+        <!-- 頂部 HUD -->
+        <header class="rpg-card hud">
+            <div class="hud-top">
+                <div class="hud-title-group">
+                    <span id="hud-stage-label" class="hud-stage-label">第 1 關</span>
+                    <span id="hud-stage-name" class="hud-stage-name">史萊姆練習</span>
                 </div>
-
-                <!-- 功能按鈕區 -->
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button id="stage-select-btn" class="icon-btn rounded-xl px-2.5 h-8 text-[11px] font-black" title="選擇關卡">選關</button>
-                    <button id="sound-btn" class="icon-btn rounded-xl w-8 h-8 flex items-center justify-center" aria-label="切換音效" title="切換音效">
-                        <svg id="sound-on-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
-                        </svg>
-                        <svg id="sound-off-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
-                        </svg>
-                    </button>
+                <div class="hud-actions">
+                    <button id="open-menu-btn" class="icon-btn" type="button">選關</button>
+                    <button id="sound-btn" class="icon-btn" type="button" aria-label="切換音效">🔊</button>
                 </div>
             </div>
 
-            <!-- 倒數計時條與本關最佳紀錄 -->
-            <div class="flex items-center gap-2">
-                <div class="flex-1 h-3.5 bg-slate-900 rounded-full overflow-hidden border border-amber-400/50 p-[1px]">
-                    <div id="time-bar" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-300 rounded-full transition-all duration-100 w-full"></div>
+            <div class="hud-stats">
+                <div class="stat-pill">
+                    <span>時間</span>
+                    <span id="time-display" class="stat-val val-time">35s</span>
                 </div>
-                <span id="time-text" class="text-xs font-black text-amber-200 tabular-nums min-w-[38px] text-right">30s</span>
-                <span class="text-[10px] font-bold text-slate-300 whitespace-nowrap">最佳 <span id="stage-best-stars" class="text-amber-300">☆☆☆</span></span>
+                <div class="stat-pill">
+                    <span>分數</span>
+                    <span id="score-display" class="stat-val val-score">0</span>
+                </div>
+                <div class="stat-pill">
+                    <span>配對</span>
+                    <span id="pairs-display" class="stat-val val-pairs">0/3</span>
+                </div>
+            </div>
+
+            <div class="time-track">
+                <div id="time-fill" class="time-fill"></div>
             </div>
         </header>
 
-        <!-- 遊戲卡牌主區域 -->
-        <main class="flex-1 min-h-0 w-full flex items-center justify-center">
-            <div id="card-grid" class="w-full h-full grid gap-2 sm:gap-2.5 p-1">
-                <!-- 卡片由 JS 動態生成 -->
-            </div>
+        <!-- 翻牌主區域 -->
+        <main class="board-area" id="board-area">
+            <div id="status-banner">記住牌面位置！</div>
+            <div id="card-grid" class="card-grid"></div>
         </main>
 
-        <!-- 底部簡短進度顯示 -->
-        <footer class="flex items-center justify-between px-2 text-[11px] font-bold text-sky-200/90 shrink-0">
-            <span>最高通關：<span id="max-cleared-text" class="text-amber-300 font-black">尚未通關</span></span>
-            <span id="stage-hint-text" class="text-slate-300">點擊兩張相同卡片即可配對</span>
+        <!-- 底部提示 -->
+        <footer class="footer-tip" id="footer-tip">
+            開場先記住角色位置，配對所有卡片即可過關！
         </footer>
     </div>
 
-    <!-- 開始畫面 / 選關彈窗 -->
-    <div id="start-modal" class="fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
-        <div class="rpg-panel rounded-3xl w-full max-w-sm p-5 flex flex-col items-center text-center gap-3.5">
-            <div class="w-20 h-20 drop-shadow-lg animate-bounce" id="hero-preview"></div>
+    <!-- 選關主選單 -->
+    <div id="menu-modal" class="modal-backdrop">
+        <div class="rpg-card modal-card">
+            <div class="hero-icon" id="hero-preview"></div>
             <div>
-                <p class="text-[11px] font-black tracking-widest text-sky-300">朱拉・坦派斯特聯邦國</p>
-                <h1 class="text-2xl font-black text-amber-200 mt-0.5">轉生史萊姆<br><span class="text-white text-xl">魔物國記憶翻牌</span></h1>
+                <p class="kicker">朱拉・坦派斯特聯邦國</p>
+                <h1 class="main-title">轉生史萊姆<br><span>記憶翻牌（闖關＋無盡模式）</span></h1>
             </div>
 
-            <!-- 5 關卡選擇格 -->
-            <div class="w-full flex flex-col gap-2 bg-slate-900/75 border border-amber-400/35 rounded-2xl p-3">
-                <div class="flex items-center justify-between text-[11px] font-bold text-slate-300 px-1">
-                    <span>選擇挑戰關卡</span>
-                    <span class="text-amber-300">共 5 關</span>
-                </div>
-                <div id="stage-buttons-container" class="grid grid-cols-5 gap-1.5"></div>
-            </div>
+            <div id="stage-list" class="stage-list"></div>
 
-            <button id="quick-start-btn" class="btn-gold w-full py-3 rounded-2xl text-lg font-black tracking-wider">
-                開始第 1 關
+            <!-- ∞ 無盡翻牌模式按鈕（破完第 5 關解鎖） -->
+            <button id="infinite-btn" class="infinite-btn locked" type="button">
+                <span id="inf-btn-title" class="inf-title">🔒 ∞ 無盡翻牌模式</span>
+                <span id="inf-btn-sub" class="inf-sub">破完第 5 關解鎖</span>
             </button>
         </div>
     </div>
 
-    <!-- 過關彈窗 (STAGE CLEAR / 全破關) -->
-    <div id="clear-modal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
-        <div class="rpg-panel rounded-3xl w-full max-w-xs p-5 flex flex-col items-center text-center gap-3.5">
+    <!-- 過關彈窗 -->
+    <div id="clear-modal" class="modal-backdrop hidden">
+        <div class="rpg-card modal-card" style="max-width:320px;">
             <div>
-                <p id="clear-subtitle" class="text-xs font-black tracking-widest text-emerald-300">STAGE CLEAR</p>
-                <h2 id="clear-title" class="text-2xl font-black text-amber-200 mt-0.5">第 1 關通關！</h2>
+                <p id="clear-subtitle" class="kicker" style="color:#6ee7b7;">STAGE CLEAR</p>
+                <h2 id="clear-title" style="margin:4px 0 0;font-size:22px;font-weight:900;color:#fde68a;">第 1 關過關！</h2>
             </div>
-
-            <!-- 星級評價 -->
-            <div id="clear-stars" class="flex items-center justify-center gap-2 text-4xl my-1"></div>
-
-            <div class="w-full grid grid-cols-2 gap-2">
-                <div class="bg-slate-900/80 border border-slate-700 rounded-xl py-2 px-2">
-                    <div class="text-[10px] font-bold text-slate-400">剩餘時間</div>
-                    <div id="clear-time-left" class="text-xl font-black text-sky-300 tabular-nums">0s</div>
+            <div id="clear-stars" class="stars-row"></div>
+            <div class="result-grid">
+                <div class="result-cell">
+                    <div class="result-label">本關分數</div>
+                    <div id="clear-score" class="result-val">0</div>
                 </div>
-                <div class="bg-slate-900/80 border border-slate-700 rounded-xl py-2 px-2">
-                    <div class="text-[10px] font-bold text-slate-400">翻牌步數</div>
-                    <div id="clear-moves" class="text-xl font-black text-amber-200 tabular-nums">0</div>
+                <div class="result-cell">
+                    <div class="result-label">剩餘時間</div>
+                    <div id="clear-time" class="result-val" style="color:#6ee7b7;">0s</div>
                 </div>
             </div>
-
-            <div id="all-clear-badge" class="hidden w-full bg-gradient-to-r from-amber-500/20 via-yellow-300/25 to-amber-500/20 border border-amber-300 rounded-2xl py-2.5 px-3 text-xs font-black text-amber-200">
-                👑 恭喜獲得「魔王認證・全破關！」稱號！
+            <div id="unlock-inf-banner" style="display:none;width:100%;padding:8px;border-radius:12px;background:rgba(14,116,144,0.45);border:1.5px solid #fde047;color:#fef08a;font-size:12px;font-weight:900;">
+                🎉 已解鎖「∞ 無盡翻牌模式」！
             </div>
-
-            <div class="w-full flex flex-col gap-2">
-                <button id="next-stage-btn" class="btn-gold w-full py-3 rounded-2xl text-lg font-black tracking-wider">
-                    前往下一關
-                </button>
-                <button id="replay-clear-btn" class="btn-secondary w-full py-2.5 rounded-2xl text-sm font-bold">
-                    重玩本關
-                </button>
-            </div>
+            <button id="next-stage-btn" class="btn-gold" type="button">下一關</button>
+            <button id="clear-replay-btn" class="btn-sec" type="button">重玩本關</button>
+            <button id="clear-menu-btn" class="btn-sec" type="button">返回選關</button>
         </div>
     </div>
 
-    <!-- 失敗彈窗 -->
-    <div id="fail-modal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
-        <div class="rpg-panel rounded-3xl w-full max-w-xs p-5 flex flex-col items-center text-center gap-3.5">
-            <div class="text-5xl">⌛</div>
+    <!-- 失敗 / 無盡結算彈窗 -->
+    <div id="fail-modal" class="modal-backdrop hidden">
+        <div class="rpg-card modal-card" style="max-width:320px;">
+            <div id="fail-emoji" style="font-size:46px;line-height:1;">💦</div>
             <div>
-                <p class="text-xs font-black tracking-widest text-rose-400">TIME UP</p>
-                <h2 class="text-2xl font-black text-white mt-0.5">挑戰失敗</h2>
-                <p class="text-xs text-slate-300 mt-1">時間到了！只差一點點就能配對完成。</p>
+                <p id="fail-subtitle" style="margin:0;font-size:12px;font-weight:900;color:#fb7185;">TIME UP</p>
+                <h2 id="fail-title" style="margin:4px 0 0;font-size:22px;font-weight:900;color:#ffffff;">時間到了！</h2>
             </div>
-
-            <div class="w-full bg-slate-900/80 border border-slate-700 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-200">
-                已完成配對：<span id="fail-progress" class="text-sky-300 font-black">0/4</span>
+            <div class="result-grid">
+                <div class="result-cell">
+                    <div id="fail-score-label" class="result-label">本次分數</div>
+                    <div id="fail-score" class="result-val">0</div>
+                </div>
+                <div class="result-cell">
+                    <div id="fail-extra-label" class="result-label">已配對</div>
+                    <div id="fail-extra" class="result-val" style="color:#fde68a;">0</div>
+                </div>
             </div>
-
-            <div class="w-full flex flex-col gap-2">
-                <button id="retry-stage-btn" class="btn-gold w-full py-3 rounded-2xl text-lg font-black tracking-wider">
-                    重玩本關
-                </button>
-                <button id="restart-first-btn" class="btn-secondary w-full py-2.5 rounded-2xl text-sm font-bold">
-                    從第 1 關開始
-                </button>
+            <div id="fail-best-wrap" style="display:none;font-size:12px;font-weight:800;color:#fde047;">
+                歷史最高：<span id="fail-best-score">0</span> 分（Wave <span id="fail-best-wave">0</span>）
             </div>
+            <button id="retry-btn" class="btn-gold" type="button">再試一次</button>
+            <button id="fail-menu-btn" class="btn-sec" type="button">返回選關</button>
         </div>
     </div>
 
     <script>
         /* =========================================================
-           1. 12 種純 SVG Q 版角色與道具圖庫（無外部圖片依賴）
+           1. 純 SVG Q 版角色圖庫（零外部依賴）
         ========================================================= */
         const CARD_BACK_SVG = `
-            <svg viewBox="0 0 100 100" class="w-[74%] h-[74%] opacity-90">
-                <circle cx="50" cy="50" r="42" fill="none" stroke="#f5c542" stroke-width="2.5"/>
-                <circle cx="50" cy="50" r="34" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 3"/>
-                <polygon points="50,12 83,69 17,69" fill="none" stroke="#f5c542" stroke-width="1.8" opacity="0.85"/>
-                <polygon points="50,88 17,31 83,31" fill="none" stroke="#38bdf8" stroke-width="1.8" opacity="0.85"/>
-                <circle cx="50" cy="50" r="10" fill="#1e1b4b" stroke="#fde047" stroke-width="2"/>
-                <circle cx="50" cy="50" r="4" fill="#38bdf8"/>
+            <svg viewBox="0 0 80 100" width="82%" height="82%">
+                <circle cx="40" cy="50" r="28" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 3" opacity="0.85"/>
+                <circle cx="40" cy="50" r="20" fill="none" stroke="#fbbf24" stroke-width="1.8"/>
+                <polygon points="40,32 56,60 24,60" fill="none" stroke="#fbbf24" stroke-width="1.8"/>
+                <polygon points="40,68 56,40 24,40" fill="none" stroke="#38bdf8" stroke-width="1.5" opacity="0.8"/>
+                <circle cx="40" cy="50" r="5" fill="#fde047"/>
             </svg>
         `;
 
-        const ITEMS = [
+        const CHARACTERS = [
             {
-                id: 'rimuru',
-                name: '利姆路',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><defs><radialGradient id="gRim" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e0f7ff"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/></radialGradient></defs><path d="M14,72 C12,42 28,22 50,22 C72,22 88,42 86,72 C84,86 68,90 50,90 C32,90 16,86 14,72 Z" fill="url(#gRim)" stroke="#0369a1" stroke-width="3"/><ellipse cx="36" cy="36" rx="10" ry="5" transform="rotate(-22 36 36)" fill="#fff" opacity="0.8"/><path d="M32,57 Q38,52 44,57" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/><path d="M56,57 Q62,52 68,57" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="27" cy="64" rx="5" ry="3" fill="#f472b6" opacity="0.6"/><ellipse cx="73" cy="64" rx="5" ry="3" fill="#f472b6" opacity="0.6"/><path d="M46,66 Q50,70 54,66" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/></svg>`
+                id: 'rimuru', name: '利姆路', isTrap: false,
+                svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+                    <defs><radialGradient id="gRimuru" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e0f7ff"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/></radialGradient></defs>
+                    <path d="M12,72 C10,38 28,20 50,20 C72,20 90,38 88,72 C86,87 70,92 50,92 C30,92 14,87 12,72 Z" fill="url(#gRimuru)" stroke="#0369a1" stroke-width="3"/>
+                    <ellipse cx="36" cy="36" rx="10" ry="5" transform="rotate(-22 36 36)" fill="#fff" opacity="0.8"/>
+                    <path d="M32,57 Q38,51 44,57" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M56,57 Q62,51 68,57" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/>
+                    <ellipse cx="26" cy="63" rx="5" ry="3" fill="#f472b6" opacity="0.65"/>
+                    <ellipse cx="74" cy="63" rx="5" ry="3" fill="#f472b6" opacity="0.65"/>
+                    <path d="M45,65 Q50,70 55,65" fill="none" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+                </svg>`
             },
             {
-                id: 'veldora',
-                name: '維爾德拉',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M30,32 Q12,12 24,6 Q28,18 40,26 Z" fill="#facc15" stroke="#854d0e" stroke-width="2.5"/><path d="M70,32 Q88,12 76,6 Q72,18 60,26 Z" fill="#facc15" stroke="#854d0e" stroke-width="2.5"/><circle cx="50" cy="56" r="33" fill="#0369a1" stroke="#facc15" stroke-width="3"/><circle cx="38" cy="52" r="5" fill="#fde047"/><circle cx="62" cy="52" r="5" fill="#fde047"/><path d="M38,68 Q50,78 62,68" fill="none" stroke="#fef08a" stroke-width="3.5" stroke-linecap="round"/><path d="M18,52 L10,48 L16,42" fill="none" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/><path d="M82,52 L90,48 L84,42" fill="none" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/></svg>`
+                id: 'veldora', name: '維爾德拉', isTrap: false,
+                svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+                    <path d="M24,32 L10,12 L36,24 Z" fill="#fde047" stroke="#713f12" stroke-width="2.2"/>
+                    <path d="M76,32 L90,12 L64,24 Z" fill="#fde047" stroke="#713f12" stroke-width="2.2"/>
+                    <circle cx="50" cy="56" r="34" fill="#0f766e" stroke="#facc15" stroke-width="3"/>
+                    <circle cx="38" cy="52" r="4.5" fill="#fde047"/>
+                    <circle cx="62" cy="52" r="4.5" fill="#fde047"/>
+                    <path d="M40,66 Q50,74 60,66" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M84,18 L86,24 L92,26 L86,28 L84,34 L82,28 L76,26 L82,24 Z" fill="#fef08a"/>
+                </svg>`
             },
             {
-                id: 'ranga',
-                name: '嵐牙',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="24,42 18,10 44,28" fill="#312e81" stroke="#c7d2fe" stroke-width="2.5"/><polygon points="76,42 82,10 56,28" fill="#312e81" stroke="#c7d2fe" stroke-width="2.5"/><circle cx="50" cy="56" r="32" fill="#4338ca" stroke="#1e1b4b" stroke-width="3"/><path d="M24,66 Q50,94 76,66 Q66,58 50,64 Q34,58 24,66 Z" fill="#e0e7ff"/><polygon points="50,29 53,36 60,38 53,40 50,47 47,40 40,38 47,36" fill="#facc15"/><circle cx="38" cy="52" r="4.5" fill="#fde047"/><circle cx="62" cy="52" r="4.5" fill="#fde047"/><path d="M44,64 Q50,70 56,64" fill="none" stroke="#1e1b4b" stroke-width="2.5" stroke-linecap="round"/></svg>`
+                id: 'ranga', name: '嵐牙', isTrap: false,
+                svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+                    <path d="M22,40 L16,12 L42,28 Z" fill="#312e81" stroke="#c7d2fe" stroke-width="2"/>
+                    <path d="M78,40 L84,12 L58,28 Z" fill="#312e81" stroke="#c7d2fe" stroke-width="2"/>
+                    <circle cx="50" cy="56" r="33" fill="#4338ca" stroke="#1e1b4b" stroke-width="3"/>
+                    <polygon points="50,28 54,37 63,40 54,43 50,52 46,43 37,40 46,37" fill="#facc15"/>
+                    <circle cx="37" cy="58" r="4" fill="#fde047"/>
+                    <circle cx="63" cy="58" r="4" fill="#fde047"/>
+                    <path d="M44,69 Q50,73 56,69" fill="none" stroke="#e0e7ff" stroke-width="2.6" stroke-linecap="round"/>
+                </svg>`
             },
             {
-                id: 'benimaru',
-                name: '紅丸',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="34,30 24,8 46,24" fill="#fde047" stroke="#713f12" stroke-width="2"/><polygon points="66,30 76,8 54,24" fill="#fde047" stroke="#713f12" stroke-width="2"/><circle cx="50" cy="55" r="33" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/><path d="M50,28 Q58,40 50,48 Q42,40 50,28 Z" fill="#facc15"/><circle cx="38" cy="54" r="4.5" fill="#fef08a"/><circle cx="62" cy="54" r="4.5" fill="#fef08a"/><path d="M43,68 Q50,74 57,68" fill="none" stroke="#450a0a" stroke-width="3" stroke-linecap="round"/></svg>`
+                id: 'shuna', name: '朱菜', isTrap: false,
+                svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+                    <path d="M34,30 L28,10 L44,24 Z" fill="#fff1f2" stroke="#9f1239" stroke-width="2"/>
+                    <path d="M66,30 L72,10 L56,24 Z" fill="#fff1f2" stroke="#9f1239" stroke-width="2"/>
+                    <circle cx="50" cy="56" r="33" fill="#f9a8d4" stroke="#be185d" stroke-width="3"/>
+                    <circle cx="69" cy="34" r="8" fill="#e11d48" stroke="#fff" stroke-width="1.5"/>
+                    <circle cx="38" cy="56" r="3.8" fill="#881337"/>
+                    <circle cx="62" cy="56" r="3.8" fill="#881337"/>
+                    <ellipse cx="30" cy="64" rx="5" ry="3" fill="#fb7185" opacity="0.7"/>
+                    <ellipse cx="70" cy="64" rx="5" ry="3" fill="#fb7185" opacity="0.7"/>
+                    <path d="M44,66 Q50,71 56,66" fill="none" stroke="#881337" stroke-width="2.6" stroke-linecap="round"/>
+                </svg>`
             },
             {
-                id: 'shion',
-                name: '紫苑',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="45,28 50,6 55,28" fill="#fef9c3" stroke="#78350f" stroke-width="2"/><circle cx="50" cy="56" r="33" fill="#9333ea" stroke="#4c1d95" stroke-width="3"/><path d="M18,52 A32,32 0 0,1 82,52 Q50,36 18,52 Z" fill="#6b21a8"/><ellipse cx="28" cy="40" rx="8" ry="5" transform="rotate(-25 28 40)" fill="#f59e0b"/><ellipse cx="72" cy="40" rx="8" ry="5" transform="rotate(25 72 40)" fill="#f59e0b"/><circle cx="38" cy="58" r="4.5" fill="#3b0764"/><circle cx="62" cy="58" r="4.5" fill="#3b0764"/><path d="M44,70 Q50,75 56,70" fill="none" stroke="#3b0764" stroke-width="2.5" stroke-linecap="round"/></svg>`
+                id: 'benimaru', name: '紅丸', isTrap: false,
+                svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+                    <path d="M26,30 L16,10 L38,24 Z" fill="#fef08a" stroke="#78350f" stroke-width="2"/>
+                    <path d="M74,30 L84,10 L62,24 Z" fill="#fef08a" stroke="#78350f" stroke-width="2"/>
+                    <circle cx="50" cy="56" r="33" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/>
+                    <polygon points="50,30 56,42 50,48 44,42" fill="#fef08a"/>
+                    <path d="M32,52 L44,56" stroke="#fef08a" stroke-width="3.2" stroke-linecap="round"/>
+                    <path d="M68,52 L56,56" stroke="#fef08a" stroke-width="3.2" stroke-linecap="round"/>
+                    <circle cx="38" cy="60" r="3.5" fill="#fef08a"/>
+                    <circle cx="62" cy="60" r="3.5" fill="#fef08a"/>
+                    <path d="M44,70 Q50,66 56,70" fill="none" stroke="#fef08a" stroke-width="2.6" stroke-linecap="round"/>
+                </svg>`
             },
             {
-                id: 'shuna',
-                name: '朱菜',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="36,30 32,10 46,26" fill="#fff1f2" stroke="#9f1239" stroke-width="2"/><polygon points="64,30 68,10 54,26" fill="#fff1f2" stroke="#9f1239" stroke-width="2"/><circle cx="50" cy="56" r="33" fill="#fda4af" stroke="#be123c" stroke-width="3"/><path d="M20,52 A30,30 0 0,1 80,52 Q50,38 20,52 Z" fill="#fb7185"/><circle cx="50" cy="30" r="6" fill="#fde047" stroke="#b45309" stroke-width="1.5"/><circle cx="38" cy="58" r="4" fill="#881337"/><circle cx="62" cy="58" r="4" fill="#881337"/><ellipse cx="28" cy="65" rx="5" ry="3" fill="#f43f5e" opacity="0.55"/><ellipse cx="72" cy="65" rx="5" ry="3" fill="#f43f5e" opacity="0.55"/><path d="M45,68 Q50,73 55,68" fill="none" stroke="#881337" stroke-width="2.5" stroke-linecap="round"/></svg>`
+                id: 'milim', name: '米莉姆', isTrap: false,
+                svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+                    <ellipse cx="18" cy="50" rx="12" ry="20" transform="rotate(18 18 50)" fill="#ec4899" stroke="#831843" stroke-width="2"/>
+                    <ellipse cx="82" cy="50" rx="12" ry="20" transform="rotate(-18 82 50)" fill="#ec4899" stroke="#831843" stroke-width="2"/>
+                    <circle cx="50" cy="54" r="32" fill="#f472b6" stroke="#9d174d" stroke-width="3"/>
+                    <circle cx="38" cy="52" r="4.5" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+                    <circle cx="62" cy="52" r="4.5" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+                    <path d="M42,64 Q50,73 58,64" fill="none" stroke="#831843" stroke-width="3" stroke-linecap="round"/>
+                </svg>`
             },
             {
-                id: 'souei',
-                name: '蒼影',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="44,30 50,10 56,30" fill="#e0f2fe" stroke="#0c4a6e" stroke-width="2"/><circle cx="50" cy="56" r="33" fill="#1e3a8a" stroke="#0f172a" stroke-width="3"/><path d="M18,62 L82,62 L76,84 Q50,94 24,84 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/><path d="M32,50 L43,53" stroke="#7dd3fc" stroke-width="3.5" stroke-linecap="round"/><path d="M68,50 L57,53" stroke="#7dd3fc" stroke-width="3.5" stroke-linecap="round"/></svg>`
+                id: 'shion', name: '紫苑', isTrap: false,
+                svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+                    <polygon points="50,8 43,26 57,26" fill="#fef9c3" stroke="#713f12" stroke-width="2"/>
+                    <circle cx="50" cy="56" r="33" fill="#9333ea" stroke="#4c1d95" stroke-width="3"/>
+                    <circle cx="38" cy="54" r="4" fill="#fef08a"/>
+                    <circle cx="62" cy="54" r="4" fill="#fef08a"/>
+                    <path d="M43,67 Q50,72 57,67" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+                </svg>`
             },
             {
-                id: 'gabiru',
-                name: '戈畢爾',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="28,36 16,14 42,26" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2"/><polygon points="72,36 84,14 58,26" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2"/><circle cx="50" cy="56" r="32" fill="#0284c7" stroke="#0f172a" stroke-width="3"/><ellipse cx="50" cy="68" rx="18" ry="12" fill="#bae6fd"/><circle cx="38" cy="48" r="4.5" fill="#fde047"/><circle cx="62" cy="48" r="4.5" fill="#fde047"/><path d="M40,68 Q50,75 60,68" fill="none" stroke="#0c4a6e" stroke-width="2.5" stroke-linecap="round"/></svg>`
-            },
-            {
-                id: 'hipokute',
-                name: '希波庫特草',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M50,86 L50,42" stroke="#15803d" stroke-width="6" stroke-linecap="round"/><ellipse cx="32" cy="48" rx="22" ry="11" transform="rotate(-28 32 48)" fill="#4ade80" stroke="#166534" stroke-width="2.5"/><ellipse cx="68" cy="48" rx="22" ry="11" transform="rotate(28 68 48)" fill="#22c55e" stroke="#166534" stroke-width="2.5"/><ellipse cx="50" cy="28" rx="12" ry="18" fill="#86efac" stroke="#166534" stroke-width="2.5"/><circle cx="32" cy="36" r="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/></svg>`
-            },
-            {
-                id: 'crystal',
-                name: '黃金魔晶石',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,10 82,36 70,84 30,84 18,36" fill="#facc15" stroke="#854d0e" stroke-width="3"/><polygon points="50,10 82,36 50,52 18,36" fill="#fef08a"/><polygon points="50,52 82,36 70,84" fill="#eab308"/><polygon points="50,52 18,36 30,84" fill="#ca8a04"/><path d="M22,22 L25,28 L31,30 L25,32 L22,38 L19,32 L13,30 L19,28 Z" fill="#fff"/></svg>`
-            },
-            {
-                id: 'potion',
-                name: '恢復藥水',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect x="40" y="14" width="20" height="12" rx="3" fill="#d97706" stroke="#78350f" stroke-width="2"/><rect x="38" y="25" width="24" height="14" fill="#bae6fd" stroke="#0369a1" stroke-width="2"/><circle cx="50" cy="62" r="28" fill="#38bdf8" stroke="#0369a1" stroke-width="3"/><path d="M26,64 A24,24 0 0,0 74,64 Z" fill="#0284c7" opacity="0.65"/><ellipse cx="38" cy="52" rx="6" ry="10" transform="rotate(20 38 52)" fill="#fff" opacity="0.8"/><circle cx="56" cy="58" r="3" fill="#e0f2fe"/><circle cx="48" cy="70" r="2.5" fill="#e0f2fe"/></svg>`
-            },
-            {
-                id: 'demon_rimuru',
-                name: '真魔王利姆路',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="56" r="38" fill="#fde047" opacity="0.3"/><path d="M32,30 L26,10 L42,22 L50,6 L58,22 L74,10 L68,30 Z" fill="#fde047" stroke="#92400e" stroke-width="2.2" stroke-linejoin="round"/><circle cx="50" cy="18" r="3" fill="#38bdf8"/><path d="M16,74 C14,44 30,26 50,26 C70,26 86,44 84,74 C82,86 68,90 50,90 C32,90 18,86 16,74 Z" fill="#2563eb" stroke="#fde047" stroke-width="3"/><ellipse cx="36" cy="40" rx="9" ry="4.5" transform="rotate(-22 36 40)" fill="#bae6fd" opacity="0.8"/><circle cx="38" cy="58" r="4.5" fill="#fef08a"/><circle cx="62" cy="58" r="4.5" fill="#fef08a"/><path d="M44,68 Q50,74 56,68" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`
+                id: 'trap_food', name: '黑暗料理', isTrap: true,
+                svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+                    <circle cx="28" cy="24" r="6" fill="#a855f7" opacity="0.85"/>
+                    <circle cx="72" cy="20" r="8" fill="#c084fc" opacity="0.8"/>
+                    <path d="M16,72 C10,50 20,32 36,34 C42,22 58,22 64,34 C80,32 90,50 84,72 C80,86 66,90 50,90 C34,90 20,86 16,72 Z" fill="#6b21a8" stroke="#2e1065" stroke-width="3"/>
+                    <path d="M32,50 L42,60 M42,50 L32,60" stroke="#fef08a" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M58,50 L68,60 M68,50 L58,60" stroke="#fef08a" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M36,72 Q43,66 50,72 T64,72" fill="none" stroke="#fb7185" stroke-width="3.2" stroke-linecap="round"/>
+                </svg>`
             }
         ];
 
-        /* =========================================================
-           2. 5 關卡設定
-        ========================================================= */
-        const STAGES = [
-            { stage: 1, pairs: 4, cols: 2, rows: 4, time: 30, label: '第 1 關 (2×4)' },
-            { stage: 2, pairs: 6, cols: 3, rows: 4, time: 45, label: '第 2 關 (3×4)' },
-            { stage: 3, pairs: 8, cols: 4, rows: 4, time: 60, label: '第 3 關 (4×4)' },
-            { stage: 4, pairs: 10, cols: 4, rows: 5, time: 75, label: '第 4 關 (4×5)' },
-            { stage: 5, pairs: 12, cols: 4, rows: 6, time: 90, label: '第 5 關 (4×6)' }
+        // 為 4x5 (10對) 額外補上兩張可愛變體角色
+        const EXTRA_CHARS = [
+            {
+                id: 'diablo', name: '迪亞布羅', isTrap: false,
+                svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+                    <circle cx="50" cy="54" r="33" fill="#1e293b" stroke="#facc15" stroke-width="3"/>
+                    <polygon points="36,24 44,40 48,22" fill="#dc2626"/>
+                    <polygon points="64,24 56,40 52,22" fill="#facc15"/>
+                    <circle cx="38" cy="55" r="4.2" fill="#facc15"/>
+                    <circle cx="62" cy="55" r="4.2" fill="#ef4444"/>
+                    <path d="M43,67 Q50,72 57,67" fill="none" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
+                </svg>`
+            },
+            {
+                id: 'demon_rimuru', name: '魔王利姆路', isTrap: false,
+                svg: `<svg viewBox="0 0 100 100" width="100%" height="100%">
+                    <path d="M32,26 L26,10 L40,20 L50,6 L60,20 L74,10 L68,26 Z" fill="#fde047" stroke="#92400e" stroke-width="2"/>
+                    <circle cx="50" cy="58" r="31" fill="#0284c7" stroke="#fde047" stroke-width="3.2"/>
+                    <circle cx="38" cy="55" r="4.2" fill="#fef08a"/>
+                    <circle cx="62" cy="55" r="4.2" fill="#fef08a"/>
+                    <path d="M44,68 Q50,73 56,68" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round"/>
+                </svg>`
+            }
         ];
 
-        const STORAGE_KEY = 'slime_memory_save_v1';
+        const ALL_POOL = [...CHARACTERS, ...EXTRA_CHARS];
+
+        /* =========================================================
+           2. 第 1～5 關闖關設定與 localStorage 存檔
+        ========================================================= */
+        const STAGES = [
+            { id: 1, name: '史萊姆練習',   cols: 2, rows: 3, pairs: 3,  time: 35, preview: 1.5, penalty: 0, desc: '2x3・限時 35s・無扣秒' },
+            { id: 2, name: '魔物國集合',   cols: 3, rows: 4, pairs: 6,  time: 50, preview: 1.8, penalty: 0, desc: '3x4・限時 50s・無扣秒' },
+            { id: 3, name: '大森林記憶戰', cols: 4, rows: 4, pairs: 8,  time: 65, preview: 2.0, penalty: 0, desc: '4x4・限時 65s・時間壓力' },
+            { id: 4, name: '魔王的試煉',   cols: 4, rows: 4, pairs: 8,  time: 55, preview: 1.2, penalty: 2, desc: '4x4・限時 55s・錯配扣 2s' },
+            { id: 5, name: '八星魔王宴會', cols: 4, rows: 5, pairs: 10, time: 75, preview: 1.5, penalty: 3, desc: '4x5・限時 75s・錯配扣 3s' }
+        ];
+
+        const STARS_KEY = 'slime_memory_stars_v1';
+        const INF_BEST_KEY = 'slime_memory_infinite_best_v1';
+
+        function loadStars() {
+            try {
+                const raw = localStorage.getItem(STARS_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return {};
+        }
+
+        function saveStars(data) {
+            try { localStorage.setItem(STARS_KEY, JSON.stringify(data)); } catch (e) {}
+        }
+
+        function loadInfBest() {
+            try {
+                const raw = localStorage.getItem(INF_BEST_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return { score: 0, wave: 0 };
+        }
+
+        function saveInfBest(data) {
+            try { localStorage.setItem(INF_BEST_KEY, JSON.stringify(data)); } catch (e) {}
+        }
+
+        let starsMap = loadStars();
+        let infBest = loadInfBest();
+
+        function isStageUnlocked(id) {
+            if (id === 1) return true;
+            return (starsMap[id - 1] || 0) >= 1;
+        }
+
+        function isInfiniteUnlocked() {
+            return (starsMap[5] || 0) >= 1;
+        }
 
         /* =========================================================
            3. Web Audio API 合成音效引擎
@@ -468,9 +967,7 @@
                 const AC = window.AudioContext || window.webkitAudioContext;
                 if (AC) audioCtx = new AC();
             }
-            if (audioCtx && audioCtx.state === 'suspended') {
-                audioCtx.resume();
-            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
         }
 
         function playSound(type) {
@@ -478,182 +975,217 @@
             const now = audioCtx.currentTime;
 
             if (type === 'flip') {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(520, now);
-                osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
-                gain.gain.setValueAtTime(0.14, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-                osc.start(now);
-                osc.stop(now + 0.08);
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.connect(g); g.connect(audioCtx.destination);
+                o.type = 'sine';
+                o.frequency.setValueAtTime(420, now);
+                o.frequency.exponentialRampToValueAtTime(640, now + 0.06);
+                g.gain.setValueAtTime(0.14, now);
+                g.gain.exponentialRampToValueAtTime(0.005, now + 0.07);
+                o.start(now); o.stop(now + 0.08);
             } else if (type === 'match') {
-                [523.25, 659.25, 783.99].forEach((freq, i) => {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(freq, now + i * 0.045);
-                    gain.gain.setValueAtTime(0.15, now + i * 0.045);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.24);
-                    osc.start(now + i * 0.045);
-                    osc.stop(now + i * 0.045 + 0.25);
+                [523.25, 659.25, 783.99].forEach((f, i) => {
+                    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(f, now + i * 0.055);
+                    g.gain.setValueAtTime(0.16, now + i * 0.055);
+                    g.gain.exponentialRampToValueAtTime(0.005, now + i * 0.055 + 0.22);
+                    o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.24);
                 });
-            } else if (type === 'mismatch') {
-                const osc = audioCtx.createOscillator();
-                const gain = audioCtx.createGain();
-                osc.connect(gain);
-                gain.connect(audioCtx.destination);
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(210, now);
-                osc.frequency.linearRampToValueAtTime(140, now + 0.16);
-                gain.gain.setValueAtTime(0.12, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-                osc.start(now);
-                osc.stop(now + 0.19);
+            } else if (type === 'wrong') {
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.connect(g); g.connect(audioCtx.destination);
+                o.type = 'sawtooth';
+                o.frequency.setValueAtTime(200, now);
+                o.frequency.linearRampToValueAtTime(110, now + 0.18);
+                g.gain.setValueAtTime(0.16, now);
+                g.gain.exponentialRampToValueAtTime(0.005, now + 0.2);
+                o.start(now); o.stop(now + 0.22);
             } else if (type === 'clear') {
-                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.type = 'triangle';
-                    osc.frequency.setValueAtTime(freq, now + i * 0.09);
-                    gain.gain.setValueAtTime(0.18, now + i * 0.09);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.4);
-                    osc.start(now + i * 0.09);
-                    osc.stop(now + i * 0.09 + 0.42);
-                });
-            } else if (type === 'fail') {
-                [330, 293.66, 246.94, 196].forEach((freq, i) => {
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.type = 'sawtooth';
-                    osc.frequency.setValueAtTime(freq, now + i * 0.1);
-                    gain.gain.setValueAtTime(0.11, now + i * 0.1);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.25);
-                    osc.start(now + i * 0.1);
-                    osc.stop(now + i * 0.1 + 0.26);
+                [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+                    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(f, now + i * 0.08);
+                    g.gain.setValueAtTime(0.18, now + i * 0.08);
+                    g.gain.exponentialRampToValueAtTime(0.005, now + i * 0.08 + 0.36);
+                    o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.38);
                 });
             }
         }
 
         /* =========================================================
-           4. 進度儲存與遊戲狀態
+           4. DOM 參照與遊戲狀態
         ========================================================= */
-        function loadSave() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) return JSON.parse(raw);
-            } catch (e) {}
-            return { maxCleared: 0, stars: {} };
-        }
-
-        function saveProgress(data) {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-            } catch (e) {}
-        }
-
-        let saveData = loadSave();
-        let currentStageIndex = 0; // 0 ~ 4
-        let firstCard = null;
-        let secondCard = null;
-        let lockBoard = false;
-        let matchedPairs = 0;
-        let moves = 0;
-        let timeLeft = 30;
-        let totalTime = 30;
-        let timerInterval = null;
-        let isGameActive = false;
-
-        // DOM 參照
         const cardGrid = document.getElementById('card-grid');
-        const stageLabel = document.getElementById('stage-label');
-        const matchedCountEl = document.getElementById('matched-count');
-        const totalPairsEl = document.getElementById('total-pairs');
-        const movesDisplay = document.getElementById('moves-display');
-        const timeBar = document.getElementById('time-bar');
-        const timeText = document.getElementById('time-text');
-        const stageBestStarsEl = document.getElementById('stage-best-stars');
-        const maxClearedText = document.getElementById('max-cleared-text');
-        const startModal = document.getElementById('start-modal');
+        const boardArea = document.getElementById('board-area');
+        const statusBanner = document.getElementById('status-banner');
+        const hudStageLabel = document.getElementById('hud-stage-label');
+        const hudStageName = document.getElementById('hud-stage-name');
+        const timeDisplay = document.getElementById('time-display');
+        const scoreDisplay = document.getElementById('score-display');
+        const pairsDisplay = document.getElementById('pairs-display');
+        const timeFill = document.getElementById('time-fill');
+        const footerTip = document.getElementById('footer-tip');
+
+        const menuModal = document.getElementById('menu-modal');
+        const stageListEl = document.getElementById('stage-list');
+        const infiniteBtn = document.getElementById('infinite-btn');
+        const infBtnTitle = document.getElementById('inf-btn-title');
+        const infBtnSub = document.getElementById('inf-btn-sub');
         const clearModal = document.getElementById('clear-modal');
         const failModal = document.getElementById('fail-modal');
-        const stageBtnsContainer = document.getElementById('stage-buttons-container');
         const soundBtn = document.getElementById('sound-btn');
-        const soundOnIcon = document.getElementById('sound-on-icon');
-        const soundOffIcon = document.getElementById('sound-off-icon');
 
-        // 開始畫面利姆路預覽
-        document.getElementById('hero-preview').innerHTML = ITEMS[0].svg;
+        document.getElementById('hero-preview').innerHTML = CHARACTERS[0].svg;
 
-        // 建立背景魔法光球
-        function createOrbs() {
-            const layer = document.getElementById('orb-layer');
-            const colors = ['#38bdf8', '#a855f7', '#fde047', '#818cf8'];
-            for (let i = 0; i < 14; i++) {
+        // 背景魔法粒子
+        (function initParticles() {
+            const bg = document.getElementById('magic-bg');
+            const colors = ['#38bdf8', '#fbbf24', '#a78bfa'];
+            for (let i = 0; i < 16; i++) {
                 const orb = document.createElement('div');
                 orb.className = 'magic-orb';
-                const size = 6 + Math.random() * 14;
+                const size = 4 + Math.random() * 8;
                 orb.style.width = `${size}px`;
                 orb.style.height = `${size}px`;
                 orb.style.left = `${Math.random() * 100}%`;
                 orb.style.background = colors[i % colors.length];
-                orb.style.animationDuration = `${9 + Math.random() * 11}s`;
-                orb.style.animationDelay = `${Math.random() * 8}s`;
-                layer.appendChild(orb);
+                orb.style.animationDuration = `${9 + Math.random() * 12}s`;
+                orb.style.animationDelay = `${-Math.random() * 12}s`;
+                bg.appendChild(orb);
             }
+        })();
+
+        let mode = 'stage'; // 'stage' | 'infinite'
+        let currentStageIdx = 0;
+        let currentStage = STAGES[0];
+        let wave = 1;
+        let score = 0;
+        let timeLeft = 35;
+        let maxTime = 35;
+        let totalPairs = 3;
+        let matchedPairs = 0;
+        let penaltySec = 0;
+        let lockBoard = true;
+        let flippedCards = [];
+        let timerInterval = null;
+        let previewTimeout = null;
+        let gameActive = false;
+
+        function formatStars(n) {
+            return '★'.repeat(n) + '☆'.repeat(3 - n);
         }
-        createOrbs();
 
-        function formatStars(count) {
-            let s = '';
-            for (let i = 0; i < 3; i++) s += i < count ? '★' : '☆';
-            return s;
-        }
-
-        function refreshProgressUI() {
-            maxClearedText.textContent = saveData.maxCleared > 0
-                ? (saveData.maxCleared >= 5 ? '全 5 關破關👑' : `第 ${saveData.maxCleared} 關`)
-                : '尚未通關';
-
-            const curStageNum = STAGES[currentStageIndex].stage;
-            stageBestStarsEl.textContent = formatStars(saveData.stars[curStageNum] || 0);
-
-            stageBtnsContainer.innerHTML = '';
+        function renderMenu() {
+            stageListEl.innerHTML = '';
             STAGES.forEach((st, idx) => {
-                const unlocked = idx === 0 || idx <= saveData.maxCleared;
-                const stars = saveData.stars[st.stage] || 0;
+                const unlocked = isStageUnlocked(st.id);
+                const stars = starsMap[st.id] || 0;
                 const btn = document.createElement('button');
-                btn.className = `rounded-xl py-2 px-1 flex flex-col items-center justify-center border-2 transition-transform active:scale-95 ${
-                    unlocked
-                        ? 'bg-indigo-900/90 border-amber-400 text-amber-200'
-                        : 'bg-slate-800/60 border-slate-600 text-slate-400 opacity-75'
-                }`;
+                btn.type = 'button';
+                btn.className = `stage-btn ${unlocked ? '' : 'locked'}`;
                 btn.innerHTML = `
-                    <span class="text-xs font-black">${st.stage}</span>
-                    <span class="text-[9px] leading-none mt-0.5 ${unlocked ? 'text-amber-300' : 'text-slate-500'}">${unlocked ? formatStars(stars) : '🔒'}</span>
+                    <div>
+                        <div class="stage-btn-top">
+                            <span class="stage-badge">第 ${st.id} 關</span>
+                            <span class="stage-name">${st.name}</span>
+                        </div>
+                        <div class="stage-desc">${st.desc}</div>
+                    </div>
+                    <div class="stage-stars">${unlocked ? formatStars(stars) : '🔒'}</div>
                 `;
                 btn.addEventListener('click', () => {
                     if (!unlocked) return;
                     initAudio();
                     startStage(idx);
                 });
-                stageBtnsContainer.appendChild(btn);
+                stageListEl.appendChild(btn);
             });
+
+            if (isInfiniteUnlocked()) {
+                infiniteBtn.className = 'infinite-btn unlocked';
+                infBtnTitle.textContent = '∞ 無盡翻牌模式';
+                infBtnSub.textContent = infBest.score > 0
+                    ? `最高紀錄：${infBest.score} 分（Wave ${infBest.wave}）`
+                    : '已解鎖！波數無限升級挑戰';
+            } else {
+                infiniteBtn.className = 'infinite-btn locked';
+                infBtnTitle.textContent = '🔒 ∞ 無盡翻牌模式';
+                infBtnSub.textContent = '破完第 5 關解鎖';
+            }
         }
 
-        /* =========================================================
-           5. 洗牌與關卡啟動邏輯
-        ========================================================= */
+        function stopAllTimers() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            clearTimeout(previewTimeout);
+        }
+
+        function startStage(idx) {
+            stopAllTimers();
+            mode = 'stage';
+            currentStageIdx = idx;
+            currentStage = STAGES[idx];
+            score = 0;
+            timeLeft = currentStage.time;
+            maxTime = currentStage.time;
+            penaltySec = currentStage.penalty;
+            totalPairs = currentStage.pairs;
+            matchedPairs = 0;
+
+            hudStageLabel.textContent = `第 ${currentStage.id} 關`;
+            hudStageName.textContent = currentStage.name;
+            footerTip.textContent = penaltySec > 0
+                ? `注意！配對錯誤將扣除 ${penaltySec} 秒`
+                : '開場記住角色位置，配對全部卡片即可過關！';
+
+            menuModal.classList.add('hidden');
+            clearModal.classList.add('hidden');
+            failModal.classList.add('hidden');
+
+            buildBoard(currentStage.cols, currentStage.pairs, currentStage.preview);
+        }
+
+        function startInfinite() {
+            if (!isInfiniteUnlocked()) return;
+            stopAllTimers();
+            mode = 'infinite';
+            wave = 1;
+            score = 0;
+            timeLeft = 45;
+            maxTime = 60;
+            penaltySec = 2;
+
+            hudStageLabel.textContent = '∞ 無盡模式';
+            hudStageName.textContent = `Wave ${wave}`;
+            footerTip.textContent = '每清完一波回補時間，波數越高倍率越高！';
+
+            menuModal.classList.add('hidden');
+            clearModal.classList.add('hidden');
+            failModal.classList.add('hidden');
+
+            startInfiniteWave();
+        }
+
+        function getWaveConfig(w) {
+            if (w === 1) return { cols: 2, pairs: 3, preview: 1.4, bonusTime: 18 };
+            if (w === 2) return { cols: 3, pairs: 6, preview: 1.5, bonusTime: 24 };
+            if (w <= 4) return { cols: 4, pairs: 8, preview: Math.max(1.0, 1.6 - w * 0.12), bonusTime: 28 };
+            return { cols: 4, pairs: 10, preview: Math.max(0.75, 1.4 - (w - 4) * 0.1), bonusTime: 32 };
+        }
+
+        function startInfiniteWave() {
+            const cfg = getWaveConfig(wave);
+            totalPairs = cfg.pairs;
+            matchedPairs = 0;
+            hudStageName.textContent = `Wave ${wave}`;
+            buildBoard(cfg.cols, cfg.pairs, cfg.preview);
+        }
+
         function shuffle(arr) {
-            const copy = [...arr];
+            const copy = arr.slice();
             for (let i = copy.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
                 [copy[i], copy[j]] = [copy[j], copy[i]];
@@ -661,272 +1193,243 @@
             return copy;
         }
 
-        function startStage(stageIdx) {
-            clearInterval(timerInterval);
-            currentStageIndex = stageIdx;
-            const cfg = STAGES[stageIdx];
-
-            firstCard = null;
-            secondCard = null;
-            lockBoard = false;
-            matchedPairs = 0;
-            moves = 0;
-            totalTime = cfg.time;
-            timeLeft = cfg.time;
-            isGameActive = true;
-
-            startModal.classList.add('hidden');
-            clearModal.classList.add('hidden');
-            failModal.classList.add('hidden');
-
-            stageLabel.textContent = `第 ${cfg.stage} 關`;
-            matchedCountEl.textContent = '0';
-            totalPairsEl.textContent = cfg.pairs;
-            movesDisplay.textContent = '0';
-            timeText.textContent = `${cfg.time}s`;
-            timeBar.style.width = '100%';
-            timeBar.className = 'h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-300 rounded-full transition-all duration-100 w-full';
-            refreshProgressUI();
-
-            // 設定網格欄位與列數
-            cardGrid.style.gridTemplateColumns = `repeat(${cfg.cols}, minmax(0, 1fr))`;
-            cardGrid.style.gridTemplateRows = `repeat(${cfg.rows}, minmax(0, 1fr))`;
-
-            // 挑選本關角色並成對洗牌
-            const selectedItems = shuffle(ITEMS).slice(0, cfg.pairs);
-            const deck = shuffle([...selectedItems, ...selectedItems]);
-
+        function buildBoard(cols, pairs, previewSec) {
+            flippedCards = [];
+            lockBoard = true;
             cardGrid.innerHTML = '';
-            deck.forEach((item) => {
-                const scene = document.createElement('div');
-                scene.className = 'card-scene';
-                scene.dataset.id = item.id;
+            cardGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
 
-                const showName = cfg.pairs <= 8;
-                scene.innerHTML = `
+            const chosen = shuffle(ALL_POOL).slice(0, pairs);
+            const deck = shuffle([...chosen, ...chosen]);
+
+            deck.forEach((char) => {
+                const card = document.createElement('div');
+                card.className = 'memory-card flipped';
+                card.dataset.id = char.id;
+                card.innerHTML = `
                     <div class="card-inner">
-                        <div class="card-face card-back">
-                            ${CARD_BACK_SVG}
-                        </div>
-                        <div class="card-face card-front">
-                            <div class="${showName ? 'w-[74%] h-[74%]' : 'w-[82%] h-[82%]'} flex items-center justify-center">
-                                ${item.svg}
-                            </div>
-                            ${showName ? `<span class="text-[10px] sm:text-xs font-black text-indigo-900 leading-none mt-0.5 truncate max-w-full px-1">${item.name}</span>` : ''}
+                        <div class="card-face card-back">${CARD_BACK_SVG}</div>
+                        <div class="card-face card-front ${char.isTrap ? 'trap-style' : ''}">
+                            <div class="card-icon">${char.svg}</div>
+                            <span class="card-name">${char.name}</span>
                         </div>
                     </div>
                 `;
-
-                scene.addEventListener('click', () => onCardClick(scene));
-                cardGrid.appendChild(scene);
+                card.addEventListener('click', () => handleCardClick(card));
+                cardGrid.appendChild(card);
             });
 
-            // 啟動倒數計時
-            timerInterval = setInterval(() => {
-                if (!isGameActive) return;
-                timeLeft = Math.max(0, timeLeft - 0.1);
-                const pct = (timeLeft / totalTime) * 100;
-                timeBar.style.width = `${pct}%`;
-                timeText.textContent = `${Math.ceil(timeLeft)}s`;
+            updateHUD();
+            statusBanner.textContent = '記住牌面位置！';
+            statusBanner.classList.add('show');
 
-                if (timeLeft <= 8) {
-                    timeBar.className = 'h-full bg-gradient-to-r from-rose-500 to-orange-400 rounded-full transition-all duration-100 timer-danger';
+            previewTimeout = setTimeout(() => {
+                cardGrid.querySelectorAll('.memory-card').forEach(c => c.classList.remove('flipped'));
+                statusBanner.classList.remove('show');
+                lockBoard = false;
+                if (!gameActive) {
+                    gameActive = true;
+                    startTimer();
                 }
+            }, previewSec * 1000);
+        }
 
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (!gameActive) return;
+                timeLeft = Math.max(0, timeLeft - 0.1);
+                updateHUD();
                 if (timeLeft <= 0) {
-                    onTimeUp();
+                    handleTimeUp();
                 }
             }, 100);
         }
 
-        /* =========================================================
-           6. 翻牌配對互動
-        ========================================================= */
-        function onCardClick(cardEl) {
-            if (!isGameActive || lockBoard) return;
-            if (cardEl === firstCard) return;
-            if (cardEl.classList.contains('is-matched')) return;
+        function updateHUD() {
+            timeDisplay.textContent = `${Math.ceil(timeLeft)}s`;
+            timeDisplay.classList.toggle('danger', timeLeft <= 10);
+            scoreDisplay.textContent = score;
+            pairsDisplay.textContent = `${matchedPairs}/${totalPairs}`;
+            timeFill.style.width = `${Math.min(100, (timeLeft / maxTime) * 100)}%`;
+        }
+
+        function spawnFloatText(text) {
+            const el = document.createElement('div');
+            el.className = 'float-penalty';
+            el.textContent = text;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 750);
+        }
+
+        function handleCardClick(card) {
+            if (!gameActive || lockBoard) return;
+            if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
 
             initAudio();
             playSound('flip');
-            cardEl.classList.add('is-flipped');
+            card.classList.add('flipped');
+            flippedCards.push(card);
 
-            if (!firstCard) {
-                firstCard = cardEl;
+            if (flippedCards.length < 2) return;
+
+            lockBoard = true;
+            const [first, second] = flippedCards;
+            if (first.dataset.id === second.dataset.id) {
+                playSound('match');
+                first.classList.add('matched');
+                second.classList.add('matched');
+                matchedPairs++;
+                const pts = mode === 'infinite' ? 100 * wave : 100 + Math.ceil(timeLeft) * 2;
+                score += pts;
+                flippedCards = [];
+                lockBoard = false;
+                updateHUD();
+
+                if (matchedPairs >= totalPairs) {
+                    onBoardCleared();
+                }
+            } else {
+                playSound('wrong');
+                boardArea.classList.remove('shake-board');
+                void boardArea.offsetWidth;
+                boardArea.classList.add('shake-board');
+
+                if (penaltySec > 0) {
+                    timeLeft = Math.max(0, timeLeft - penaltySec);
+                    spawnFloatText(`-${penaltySec}s`);
+                    updateHUD();
+                }
+
+                setTimeout(() => {
+                    first.classList.remove('flipped');
+                    second.classList.remove('flipped');
+                    flippedCards = [];
+                    lockBoard = false;
+                }, 650);
+            }
+        }
+
+        function onBoardCleared() {
+            playSound('clear');
+            if (mode === 'infinite') {
+                const cfg = getWaveConfig(wave);
+                timeLeft = Math.min(maxTime, timeLeft + cfg.bonusTime);
+                wave++;
+                lockBoard = true;
+                statusBanner.textContent = `Wave Clear！+${cfg.bonusTime}s`;
+                statusBanner.classList.add('show');
+                setTimeout(() => {
+                    if (gameActive) startInfiniteWave();
+                }, 850);
                 return;
             }
 
-            secondCard = cardEl;
-            moves++;
-            movesDisplay.textContent = moves;
-            lockBoard = true;
+            stopAllTimers();
+            const wasInfUnlocked = isInfiniteUnlocked();
+            const ratio = timeLeft / currentStage.time;
+            const stars = ratio >= 0.4 ? 3 : (ratio >= 0.2 ? 2 : 1);
 
-            const isMatch = firstCard.dataset.id === secondCard.dataset.id;
-
-            if (isMatch) {
-                handleMatch();
-            } else {
-                handleMismatch();
+            if (stars > (starsMap[currentStage.id] || 0)) {
+                starsMap[currentStage.id] = stars;
+                saveStars(starsMap);
             }
-        }
 
-        function handleMatch() {
-            playSound('match');
-            const c1 = firstCard;
-            const c2 = secondCard;
+            const isLast = currentStage.id === STAGES.length;
+            const newlyUnlocked = !wasInfUnlocked && isInfiniteUnlocked();
 
-            c1.classList.add('is-matched', 'just-matched');
-            c2.classList.add('is-matched', 'just-matched');
+            document.getElementById('clear-subtitle').textContent = isLast ? 'ALL STAGES CLEAR' : 'STAGE CLEAR';
+            document.getElementById('clear-title').textContent = isLast ? '八星魔王宴會全制霸！' : `第 ${currentStage.id} 關過關！`;
+            document.getElementById('clear-score').textContent = score;
+            document.getElementById('clear-time').textContent = `${Math.ceil(timeLeft)}s`;
+            document.getElementById('unlock-inf-banner').style.display = newlyUnlocked ? 'block' : 'none';
 
-            setTimeout(() => {
-                c1.classList.remove('just-matched');
-                c2.classList.remove('just-matched');
-            }, 460);
-
-            matchedPairs++;
-            matchedCountEl.textContent = matchedPairs;
-
-            firstCard = null;
-            secondCard = null;
-            lockBoard = false;
-
-            if (matchedPairs >= STAGES[currentStageIndex].pairs) {
-                setTimeout(onStageClear, 420);
-            }
-        }
-
-        function handleMismatch() {
-            const c1 = firstCard;
-            const c2 = secondCard;
-
-            setTimeout(() => {
-                playSound('mismatch');
-                c1.classList.add('is-mismatch');
-                c2.classList.add('is-mismatch');
-            }, 260);
-
-            setTimeout(() => {
-                c1.classList.remove('is-flipped', 'is-mismatch');
-                c2.classList.remove('is-flipped', 'is-mismatch');
-                firstCard = null;
-                secondCard = null;
-                lockBoard = false;
-            }, 720);
-        }
-
-        /* =========================================================
-           7. 過關與失敗結算
-        ========================================================= */
-        function onStageClear() {
-            isGameActive = false;
-            clearInterval(timerInterval);
-            playSound('clear');
-
-            const cfg = STAGES[currentStageIndex];
-            const ratio = timeLeft / totalTime;
-            const earnedStars = ratio >= 0.45 ? 3 : (ratio >= 0.2 ? 2 : 1);
-
-            if (cfg.stage > saveData.maxCleared) {
-                saveData.maxCleared = cfg.stage;
-            }
-            const prevBest = saveData.stars[cfg.stage] || 0;
-            if (earnedStars > prevBest) {
-                saveData.stars[cfg.stage] = earnedStars;
-            }
-            saveProgress(saveData);
-            refreshProgressUI();
-
-            const isFinalStage = currentStageIndex === STAGES.length - 1;
-            document.getElementById('clear-subtitle').textContent = isFinalStage ? 'ALL STAGES CLEAR' : 'STAGE CLEAR';
-            document.getElementById('clear-title').textContent = isFinalStage ? '魔王認證・全破關！' : `第 ${cfg.stage} 關通關！`;
-            document.getElementById('clear-time-left').textContent = `${Math.ceil(timeLeft)}s`;
-            document.getElementById('clear-moves').textContent = moves;
-
-            const starsContainer = document.getElementById('clear-stars');
-            starsContainer.innerHTML = '';
+            const sw = document.getElementById('clear-stars');
+            sw.innerHTML = '';
             for (let i = 0; i < 3; i++) {
-                const span = document.createElement('span');
-                span.textContent = i < earnedStars ? '★' : '☆';
-                span.className = `star-pop ${i < earnedStars ? 'text-amber-300 drop-shadow' : 'text-slate-600'}`;
-                span.style.animationDelay = `${i * 0.14}s`;
-                starsContainer.appendChild(span);
+                const sp = document.createElement('span');
+                sp.textContent = i < stars ? '★' : '☆';
+                sp.className = 'star-pop';
+                sp.style.color = i < stars ? '#fde047' : '#475569';
+                sp.style.animationDelay = `${i * 0.14}s`;
+                sw.appendChild(sp);
             }
 
-            const allClearBadge = document.getElementById('all-clear-badge');
-            const nextBtn = document.getElementById('next-stage-btn');
-
-            if (isFinalStage) {
-                allClearBadge.classList.remove('hidden');
-                nextBtn.textContent = '返回選關';
-            } else {
-                allClearBadge.classList.add('hidden');
-                nextBtn.textContent = `前往第 ${cfg.stage + 1} 關`;
-            }
-
+            document.getElementById('next-stage-btn').textContent = isLast ? '挑戰 ∞ 無盡翻牌模式' : `前往第 ${currentStage.id + 1} 關`;
             clearModal.classList.remove('hidden');
         }
 
-        function onTimeUp() {
-            isGameActive = false;
-            lockBoard = true;
-            clearInterval(timerInterval);
-            playSound('fail');
+        function handleTimeUp() {
+            stopAllTimers();
+            playSound('wrong');
 
-            const cfg = STAGES[currentStageIndex];
-            document.getElementById('fail-progress').textContent = `${matchedPairs}/${cfg.pairs}`;
+            if (mode === 'infinite') {
+                const isNew = score > infBest.score;
+                if (isNew || wave > infBest.wave) {
+                    infBest = {
+                        score: Math.max(infBest.score, score),
+                        wave: Math.max(infBest.wave, wave)
+                    };
+                    saveInfBest(infBest);
+                }
+                document.getElementById('fail-emoji').textContent = isNew ? '👑' : '🌌';
+                document.getElementById('fail-subtitle').textContent = isNew ? 'NEW HIGH SCORE' : 'GAME OVER';
+                document.getElementById('fail-title').textContent = `止步於 Wave ${wave}`;
+                document.getElementById('fail-score-label').textContent = '無盡模式分數';
+                document.getElementById('fail-score').textContent = score;
+                document.getElementById('fail-extra-label').textContent = '抵達波數';
+                document.getElementById('fail-extra').textContent = `Wave ${wave}`;
+                document.getElementById('fail-best-wrap').style.display = 'block';
+                document.getElementById('fail-best-score').textContent = infBest.score;
+                document.getElementById('fail-best-wave').textContent = infBest.wave;
+            } else {
+                document.getElementById('fail-emoji').textContent = '💦';
+                document.getElementById('fail-subtitle').textContent = 'TIME UP';
+                document.getElementById('fail-title').textContent = '時間到了！';
+                document.getElementById('fail-score-label').textContent = '本關分數';
+                document.getElementById('fail-score').textContent = score;
+                document.getElementById('fail-extra-label').textContent = '已配對';
+                document.getElementById('fail-extra').textContent = `${matchedPairs}/${totalPairs}`;
+                document.getElementById('fail-best-wrap').style.display = 'none';
+            }
             failModal.classList.remove('hidden');
         }
 
-        /* =========================================================
-           8. 按鈕事件綁定
-        ========================================================= */
-        document.getElementById('quick-start-btn').addEventListener('click', () => {
+        function showMenu() {
+            stopAllTimers();
+            clearModal.classList.add('hidden');
+            failModal.classList.add('hidden');
+            renderMenu();
+            menuModal.classList.remove('hidden');
+        }
+
+        infiniteBtn.addEventListener('click', () => {
+            if (!isInfiniteUnlocked()) return;
             initAudio();
-            startStage(0);
+            startInfinite();
         });
 
-        document.getElementById('stage-select-btn').addEventListener('click', () => {
-            clearInterval(timerInterval);
-            isGameActive = false;
-            refreshProgressUI();
-            startModal.classList.remove('hidden');
+        document.getElementById('open-menu-btn').addEventListener('click', showMenu);
+        document.getElementById('clear-menu-btn').addEventListener('click', showMenu);
+        document.getElementById('fail-menu-btn').addEventListener('click', showMenu);
+        document.getElementById('clear-replay-btn').addEventListener('click', () => startStage(currentStageIdx));
+        document.getElementById('retry-btn').addEventListener('click', () => {
+            if (mode === 'infinite') startInfinite();
+            else startStage(currentStageIdx);
         });
-
         document.getElementById('next-stage-btn').addEventListener('click', () => {
-            initAudio();
-            if (currentStageIndex < STAGES.length - 1) {
-                startStage(currentStageIndex + 1);
-            } else {
-                clearModal.classList.add('hidden');
-                refreshProgressUI();
-                startModal.classList.remove('hidden');
-            }
-        });
-
-        document.getElementById('replay-clear-btn').addEventListener('click', () => {
-            initAudio();
-            startStage(currentStageIndex);
-        });
-
-        document.getElementById('retry-stage-btn').addEventListener('click', () => {
-            initAudio();
-            startStage(currentStageIndex);
-        });
-
-        document.getElementById('restart-first-btn').addEventListener('click', () => {
-            initAudio();
-            startStage(0);
+            if (currentStageIdx < STAGES.length - 1) startStage(currentStageIdx + 1);
+            else if (isInfiniteUnlocked()) startInfinite();
+            else showMenu();
         });
 
         soundBtn.addEventListener('click', () => {
             initAudio();
             soundEnabled = !soundEnabled;
-            soundOnIcon.classList.toggle('hidden', !soundEnabled);
-            soundOffIcon.classList.toggle('hidden', soundEnabled);
+            soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
         });
 
-        // 初始渲染關卡選單
-        refreshProgressUI();
+        renderMenu();
     </script>
 </body>
 </html>
