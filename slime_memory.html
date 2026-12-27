@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>轉生史萊姆：魔物國記憶翻牌</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 基礎設定與 iPhone 觸控優化 */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+            touch-action: manipulation;
+            background: radial-gradient(circle at 50% 15%, #3b2d8a 0%, #1e1b4b 50%, #0b0f26 100%);
+            color: #f8fafc;
+        }
+
+        /* 動態背景星塵 */
+        .magic-orb {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            filter: blur(1px);
+            animation: floatOrb linear infinite;
+            z-index: 0;
+        }
+
+        @keyframes floatOrb {
+            0% { transform: translateY(105dvh) scale(0.7); opacity: 0; }
+            20% { opacity: 0.55; }
+            80% { opacity: 0.55; }
+            100% { transform: translateY(-10dvh) scale(1.15); opacity: 0; }
+        }
+
+        /* 主容器（手機滿版、電腦置中） */
+        #app-shell {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100dvh;
+            max-width: 480px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            padding: 10px 10px 12px 10px;
+            gap: 8px;
+        }
+
+        /* 魔物國金邊玻璃面板 */
+        .rpg-panel {
+            background: linear-gradient(180deg, rgba(30, 27, 75, 0.9) 0%, rgba(15, 23, 42, 0.92) 100%);
+            border: 2px solid #f5c542;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 245, 190, 0.3);
+            backdrop-filter: blur(8px);
+        }
+
+        /* 立體金色按鈕 */
+        .btn-gold {
+            background: linear-gradient(180deg, #ffe066 0%, #f5b921 100%);
+            border: 2.5px solid #fff8d6;
+            color: #4a2a00;
+            box-shadow: 0 5px 0 #9e6700, 0 10px 22px rgba(245, 185, 33, 0.3);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .btn-gold:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #9e6700;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+            border: 2px solid #94a3b8;
+            color: #f1f5f9;
+            box-shadow: 0 4px 0 #0f172a;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .btn-secondary:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #0f172a;
+        }
+
+        .icon-btn {
+            background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+            border: 1.5px solid #f5c542;
+            color: #fef08a;
+            box-shadow: 0 3px 0 #78550d;
+            transition: transform 0.1s;
+        }
+        .icon-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #78550d;
+        }
+
+        /* 3D 記憶卡片容器 */
+        .card-scene {
+            perspective: 900px;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.42s cubic-bezier(0.25, 0.8, 0.25, 1.15);
+            border-radius: 14px;
+        }
+
+        .card-scene.is-flipped .card-inner,
+        .card-scene.is-matched .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* 卡片背面：魔法陣風格 */
+        .card-back {
+            background: linear-gradient(145deg, #2e246e 0%, #17153b 100%);
+            border: 2.5px solid #f5c542;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 0 14px rgba(56, 189, 248, 0.28);
+        }
+
+        /* 卡片正面：亮色奇幻卡面 */
+        .card-front {
+            background: linear-gradient(180deg, #f0f9ff 0%, #e0e7ff 100%);
+            border: 2.5px solid #38bdf8;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 0 12px rgba(255, 255, 255, 0.9);
+            transform: rotateY(180deg);
+            padding: 4px;
+        }
+
+        /* 配對成功發光彈跳特效 */
+        .card-scene.is-matched .card-front {
+            border-color: #fde047;
+            background: linear-gradient(180deg, #fefce8 0%, #e0f2fe 100%);
+            box-shadow: 0 0 18px rgba(250, 204, 21, 0.85), inset 0 0 12px rgba(253, 224, 71, 0.5);
+        }
+
+        .card-scene.just-matched .card-inner {
+            animation: matchPop 0.45s ease-out;
+        }
+
+        @keyframes matchPop {
+            0% { transform: rotateY(180deg) scale(1); }
+            40% { transform: rotateY(180deg) scale(1.12); }
+            75% { transform: rotateY(180deg) scale(0.95); }
+            100% { transform: rotateY(180deg) scale(1); }
+        }
+
+        /* 配對失敗輕微晃動 */
+        .card-scene.is-mismatch .card-inner {
+            animation: mismatchShake 0.36s ease-in-out;
+        }
+
+        @keyframes mismatchShake {
+            0%, 100% { transform: rotateY(180deg) translateX(0); }
+            20% { transform: rotateY(180deg) translateX(-6px); }
+            40% { transform: rotateY(180deg) translateX(6px); }
+            60% { transform: rotateY(180deg) translateX(-4px); }
+            80% { transform: rotateY(180deg) translateX(4px); }
+        }
+
+        /* 倒數條緊急閃爍 */
+        .timer-danger {
+            animation: pulseBar 0.6s infinite alternate;
+        }
+
+        @keyframes pulseBar {
+            from { filter: brightness(1); }
+            to { filter: brightness(1.35); }
+        }
+
+        /* 彈窗遮罩 */
+        .modal-backdrop {
+            background: rgba(2, 6, 23, 0.78);
+            backdrop-filter: blur(6px);
+        }
+
+        /* 慶祝星星彈跳 */
+        .star-pop {
+            animation: starBounce 0.5s cubic-bezier(0.22, 1.5, 0.36, 1) both;
+        }
+        @keyframes starBounce {
+            0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 背景漂浮魔法粒子 -->
+    <div id="orb-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+    <div id="app-shell">
+        <!-- 頂部狀態列 -->
+        <header class="rpg-panel rounded-2xl px-3 py-2 flex flex-col gap-1.5 shrink-0">
+            <div class="flex items-center justify-between gap-2">
+                <!-- 關卡與步數 -->
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="flex flex-col leading-tight">
+                        <span class="text-[10px] font-bold text-amber-300 tracking-wider">目前關卡</span>
+                        <span id="stage-label" class="text-base font-black text-sky-300 whitespace-nowrap">第 1 關</span>
+                    </div>
+                    <div class="h-6 w-[1.5px] bg-amber-400/35 rounded-full"></div>
+                    <div class="flex flex-col leading-tight">
+                        <span class="text-[10px] font-bold text-amber-300 tracking-wider">配對</span>
+                        <span class="text-sm font-black text-emerald-300 tabular-nums"><span id="matched-count">0</span>/<span id="total-pairs">4</span></span>
+                    </div>
+                    <div class="h-6 w-[1.5px] bg-amber-400/35 rounded-full"></div>
+                    <div class="flex flex-col leading-tight">
+                        <span class="text-[10px] font-bold text-amber-300 tracking-wider">步數</span>
+                        <span id="moves-display" class="text-sm font-black text-amber-100 tabular-nums">0</span>
+                    </div>
+                </div>
+
+                <!-- 功能按鈕區 -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="stage-select-btn" class="icon-btn rounded-xl px-2.5 h-8 text-[11px] font-black" title="選擇關卡">選關</button>
+                    <button id="sound-btn" class="icon-btn rounded-xl w-8 h-8 flex items-center justify-center" aria-label="切換音效" title="切換音效">
+                        <svg id="sound-on-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+                        </svg>
+                        <svg id="sound-off-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 倒數計時條與本關最佳紀錄 -->
+            <div class="flex items-center gap-2">
+                <div class="flex-1 h-3.5 bg-slate-900 rounded-full overflow-hidden border border-amber-400/50 p-[1px]">
+                    <div id="time-bar" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-300 rounded-full transition-all duration-100 w-full"></div>
+                </div>
+                <span id="time-text" class="text-xs font-black text-amber-200 tabular-nums min-w-[38px] text-right">30s</span>
+                <span class="text-[10px] font-bold text-slate-300 whitespace-nowrap">最佳 <span id="stage-best-stars" class="text-amber-300">☆☆☆</span></span>
+            </div>
+        </header>
+
+        <!-- 遊戲卡牌主區域 -->
+        <main class="flex-1 min-h-0 w-full flex items-center justify-center">
+            <div id="card-grid" class="w-full h-full grid gap-2 sm:gap-2.5 p-1">
+                <!-- 卡片由 JS 動態生成 -->
+            </div>
+        </main>
+
+        <!-- 底部簡短進度顯示 -->
+        <footer class="flex items-center justify-between px-2 text-[11px] font-bold text-sky-200/90 shrink-0">
+            <span>最高通關：<span id="max-cleared-text" class="text-amber-300 font-black">尚未通關</span></span>
+            <span id="stage-hint-text" class="text-slate-300">點擊兩張相同卡片即可配對</span>
+        </footer>
+    </div>
+
+    <!-- 開始畫面 / 選關彈窗 -->
+    <div id="start-modal" class="fixed inset-0 z-40 modal-backdrop flex items-center justify-center p-4">
+        <div class="rpg-panel rounded-3xl w-full max-w-sm p-5 flex flex-col items-center text-center gap-3.5">
+            <div class="w-20 h-20 drop-shadow-lg animate-bounce" id="hero-preview"></div>
+            <div>
+                <p class="text-[11px] font-black tracking-widest text-sky-300">朱拉・坦派斯特聯邦國</p>
+                <h1 class="text-2xl font-black text-amber-200 mt-0.5">轉生史萊姆<br><span class="text-white text-xl">魔物國記憶翻牌</span></h1>
+            </div>
+
+            <!-- 5 關卡選擇格 -->
+            <div class="w-full flex flex-col gap-2 bg-slate-900/75 border border-amber-400/35 rounded-2xl p-3">
+                <div class="flex items-center justify-between text-[11px] font-bold text-slate-300 px-1">
+                    <span>選擇挑戰關卡</span>
+                    <span class="text-amber-300">共 5 關</span>
+                </div>
+                <div id="stage-buttons-container" class="grid grid-cols-5 gap-1.5"></div>
+            </div>
+
+            <button id="quick-start-btn" class="btn-gold w-full py-3 rounded-2xl text-lg font-black tracking-wider">
+                開始第 1 關
+            </button>
+        </div>
+    </div>
+
+    <!-- 過關彈窗 (STAGE CLEAR / 全破關) -->
+    <div id="clear-modal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
+        <div class="rpg-panel rounded-3xl w-full max-w-xs p-5 flex flex-col items-center text-center gap-3.5">
+            <div>
+                <p id="clear-subtitle" class="text-xs font-black tracking-widest text-emerald-300">STAGE CLEAR</p>
+                <h2 id="clear-title" class="text-2xl font-black text-amber-200 mt-0.5">第 1 關通關！</h2>
+            </div>
+
+            <!-- 星級評價 -->
+            <div id="clear-stars" class="flex items-center justify-center gap-2 text-4xl my-1"></div>
+
+            <div class="w-full grid grid-cols-2 gap-2">
+                <div class="bg-slate-900/80 border border-slate-700 rounded-xl py-2 px-2">
+                    <div class="text-[10px] font-bold text-slate-400">剩餘時間</div>
+                    <div id="clear-time-left" class="text-xl font-black text-sky-300 tabular-nums">0s</div>
+                </div>
+                <div class="bg-slate-900/80 border border-slate-700 rounded-xl py-2 px-2">
+                    <div class="text-[10px] font-bold text-slate-400">翻牌步數</div>
+                    <div id="clear-moves" class="text-xl font-black text-amber-200 tabular-nums">0</div>
+                </div>
+            </div>
+
+            <div id="all-clear-badge" class="hidden w-full bg-gradient-to-r from-amber-500/20 via-yellow-300/25 to-amber-500/20 border border-amber-300 rounded-2xl py-2.5 px-3 text-xs font-black text-amber-200">
+                👑 恭喜獲得「魔王認證・全破關！」稱號！
+            </div>
+
+            <div class="w-full flex flex-col gap-2">
+                <button id="next-stage-btn" class="btn-gold w-full py-3 rounded-2xl text-lg font-black tracking-wider">
+                    前往下一關
+                </button>
+                <button id="replay-clear-btn" class="btn-secondary w-full py-2.5 rounded-2xl text-sm font-bold">
+                    重玩本關
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 失敗彈窗 -->
+    <div id="fail-modal" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4">
+        <div class="rpg-panel rounded-3xl w-full max-w-xs p-5 flex flex-col items-center text-center gap-3.5">
+            <div class="text-5xl">⌛</div>
+            <div>
+                <p class="text-xs font-black tracking-widest text-rose-400">TIME UP</p>
+                <h2 class="text-2xl font-black text-white mt-0.5">挑戰失敗</h2>
+                <p class="text-xs text-slate-300 mt-1">時間到了！只差一點點就能配對完成。</p>
+            </div>
+
+            <div class="w-full bg-slate-900/80 border border-slate-700 rounded-xl py-2.5 px-3 text-sm font-bold text-slate-200">
+                已完成配對：<span id="fail-progress" class="text-sky-300 font-black">0/4</span>
+            </div>
+
+            <div class="w-full flex flex-col gap-2">
+                <button id="retry-stage-btn" class="btn-gold w-full py-3 rounded-2xl text-lg font-black tracking-wider">
+                    重玩本關
+                </button>
+                <button id="restart-first-btn" class="btn-secondary w-full py-2.5 rounded-2xl text-sm font-bold">
+                    從第 1 關開始
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. 12 種純 SVG Q 版角色與道具圖庫（無外部圖片依賴）
+        ========================================================= */
+        const CARD_BACK_SVG = `
+            <svg viewBox="0 0 100 100" class="w-[74%] h-[74%] opacity-90">
+                <circle cx="50" cy="50" r="42" fill="none" stroke="#f5c542" stroke-width="2.5"/>
+                <circle cx="50" cy="50" r="34" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="4 3"/>
+                <polygon points="50,12 83,69 17,69" fill="none" stroke="#f5c542" stroke-width="1.8" opacity="0.85"/>
+                <polygon points="50,88 17,31 83,31" fill="none" stroke="#38bdf8" stroke-width="1.8" opacity="0.85"/>
+                <circle cx="50" cy="50" r="10" fill="#1e1b4b" stroke="#fde047" stroke-width="2"/>
+                <circle cx="50" cy="50" r="4" fill="#38bdf8"/>
+            </svg>
+        `;
+
+        const ITEMS = [
+            {
+                id: 'rimuru',
+                name: '利姆路',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><defs><radialGradient id="gRim" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e0f7ff"/><stop offset="50%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/></radialGradient></defs><path d="M14,72 C12,42 28,22 50,22 C72,22 88,42 86,72 C84,86 68,90 50,90 C32,90 16,86 14,72 Z" fill="url(#gRim)" stroke="#0369a1" stroke-width="3"/><ellipse cx="36" cy="36" rx="10" ry="5" transform="rotate(-22 36 36)" fill="#fff" opacity="0.8"/><path d="M32,57 Q38,52 44,57" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/><path d="M56,57 Q62,52 68,57" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="27" cy="64" rx="5" ry="3" fill="#f472b6" opacity="0.6"/><ellipse cx="73" cy="64" rx="5" ry="3" fill="#f472b6" opacity="0.6"/><path d="M46,66 Q50,70 54,66" fill="none" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/></svg>`
+            },
+            {
+                id: 'veldora',
+                name: '維爾德拉',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M30,32 Q12,12 24,6 Q28,18 40,26 Z" fill="#facc15" stroke="#854d0e" stroke-width="2.5"/><path d="M70,32 Q88,12 76,6 Q72,18 60,26 Z" fill="#facc15" stroke="#854d0e" stroke-width="2.5"/><circle cx="50" cy="56" r="33" fill="#0369a1" stroke="#facc15" stroke-width="3"/><circle cx="38" cy="52" r="5" fill="#fde047"/><circle cx="62" cy="52" r="5" fill="#fde047"/><path d="M38,68 Q50,78 62,68" fill="none" stroke="#fef08a" stroke-width="3.5" stroke-linecap="round"/><path d="M18,52 L10,48 L16,42" fill="none" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/><path d="M82,52 L90,48 L84,42" fill="none" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/></svg>`
+            },
+            {
+                id: 'ranga',
+                name: '嵐牙',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="24,42 18,10 44,28" fill="#312e81" stroke="#c7d2fe" stroke-width="2.5"/><polygon points="76,42 82,10 56,28" fill="#312e81" stroke="#c7d2fe" stroke-width="2.5"/><circle cx="50" cy="56" r="32" fill="#4338ca" stroke="#1e1b4b" stroke-width="3"/><path d="M24,66 Q50,94 76,66 Q66,58 50,64 Q34,58 24,66 Z" fill="#e0e7ff"/><polygon points="50,29 53,36 60,38 53,40 50,47 47,40 40,38 47,36" fill="#facc15"/><circle cx="38" cy="52" r="4.5" fill="#fde047"/><circle cx="62" cy="52" r="4.5" fill="#fde047"/><path d="M44,64 Q50,70 56,64" fill="none" stroke="#1e1b4b" stroke-width="2.5" stroke-linecap="round"/></svg>`
+            },
+            {
+                id: 'benimaru',
+                name: '紅丸',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="34,30 24,8 46,24" fill="#fde047" stroke="#713f12" stroke-width="2"/><polygon points="66,30 76,8 54,24" fill="#fde047" stroke="#713f12" stroke-width="2"/><circle cx="50" cy="55" r="33" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/><path d="M50,28 Q58,40 50,48 Q42,40 50,28 Z" fill="#facc15"/><circle cx="38" cy="54" r="4.5" fill="#fef08a"/><circle cx="62" cy="54" r="4.5" fill="#fef08a"/><path d="M43,68 Q50,74 57,68" fill="none" stroke="#450a0a" stroke-width="3" stroke-linecap="round"/></svg>`
+            },
+            {
+                id: 'shion',
+                name: '紫苑',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="45,28 50,6 55,28" fill="#fef9c3" stroke="#78350f" stroke-width="2"/><circle cx="50" cy="56" r="33" fill="#9333ea" stroke="#4c1d95" stroke-width="3"/><path d="M18,52 A32,32 0 0,1 82,52 Q50,36 18,52 Z" fill="#6b21a8"/><ellipse cx="28" cy="40" rx="8" ry="5" transform="rotate(-25 28 40)" fill="#f59e0b"/><ellipse cx="72" cy="40" rx="8" ry="5" transform="rotate(25 72 40)" fill="#f59e0b"/><circle cx="38" cy="58" r="4.5" fill="#3b0764"/><circle cx="62" cy="58" r="4.5" fill="#3b0764"/><path d="M44,70 Q50,75 56,70" fill="none" stroke="#3b0764" stroke-width="2.5" stroke-linecap="round"/></svg>`
+            },
+            {
+                id: 'shuna',
+                name: '朱菜',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="36,30 32,10 46,26" fill="#fff1f2" stroke="#9f1239" stroke-width="2"/><polygon points="64,30 68,10 54,26" fill="#fff1f2" stroke="#9f1239" stroke-width="2"/><circle cx="50" cy="56" r="33" fill="#fda4af" stroke="#be123c" stroke-width="3"/><path d="M20,52 A30,30 0 0,1 80,52 Q50,38 20,52 Z" fill="#fb7185"/><circle cx="50" cy="30" r="6" fill="#fde047" stroke="#b45309" stroke-width="1.5"/><circle cx="38" cy="58" r="4" fill="#881337"/><circle cx="62" cy="58" r="4" fill="#881337"/><ellipse cx="28" cy="65" rx="5" ry="3" fill="#f43f5e" opacity="0.55"/><ellipse cx="72" cy="65" rx="5" ry="3" fill="#f43f5e" opacity="0.55"/><path d="M45,68 Q50,73 55,68" fill="none" stroke="#881337" stroke-width="2.5" stroke-linecap="round"/></svg>`
+            },
+            {
+                id: 'souei',
+                name: '蒼影',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="44,30 50,10 56,30" fill="#e0f2fe" stroke="#0c4a6e" stroke-width="2"/><circle cx="50" cy="56" r="33" fill="#1e3a8a" stroke="#0f172a" stroke-width="3"/><path d="M18,62 L82,62 L76,84 Q50,94 24,84 Z" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/><path d="M32,50 L43,53" stroke="#7dd3fc" stroke-width="3.5" stroke-linecap="round"/><path d="M68,50 L57,53" stroke="#7dd3fc" stroke-width="3.5" stroke-linecap="round"/></svg>`
+            },
+            {
+                id: 'gabiru',
+                name: '戈畢爾',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="28,36 16,14 42,26" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2"/><polygon points="72,36 84,14 58,26" fill="#38bdf8" stroke="#0c4a6e" stroke-width="2"/><circle cx="50" cy="56" r="32" fill="#0284c7" stroke="#0f172a" stroke-width="3"/><ellipse cx="50" cy="68" rx="18" ry="12" fill="#bae6fd"/><circle cx="38" cy="48" r="4.5" fill="#fde047"/><circle cx="62" cy="48" r="4.5" fill="#fde047"/><path d="M40,68 Q50,75 60,68" fill="none" stroke="#0c4a6e" stroke-width="2.5" stroke-linecap="round"/></svg>`
+            },
+            {
+                id: 'hipokute',
+                name: '希波庫特草',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><path d="M50,86 L50,42" stroke="#15803d" stroke-width="6" stroke-linecap="round"/><ellipse cx="32" cy="48" rx="22" ry="11" transform="rotate(-28 32 48)" fill="#4ade80" stroke="#166534" stroke-width="2.5"/><ellipse cx="68" cy="48" rx="22" ry="11" transform="rotate(28 68 48)" fill="#22c55e" stroke="#166534" stroke-width="2.5"/><ellipse cx="50" cy="28" rx="12" ry="18" fill="#86efac" stroke="#166534" stroke-width="2.5"/><circle cx="32" cy="36" r="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/></svg>`
+            },
+            {
+                id: 'crystal',
+                name: '黃金魔晶石',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><polygon points="50,10 82,36 70,84 30,84 18,36" fill="#facc15" stroke="#854d0e" stroke-width="3"/><polygon points="50,10 82,36 50,52 18,36" fill="#fef08a"/><polygon points="50,52 82,36 70,84" fill="#eab308"/><polygon points="50,52 18,36 30,84" fill="#ca8a04"/><path d="M22,22 L25,28 L31,30 L25,32 L22,38 L19,32 L13,30 L19,28 Z" fill="#fff"/></svg>`
+            },
+            {
+                id: 'potion',
+                name: '恢復藥水',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><rect x="40" y="14" width="20" height="12" rx="3" fill="#d97706" stroke="#78350f" stroke-width="2"/><rect x="38" y="25" width="24" height="14" fill="#bae6fd" stroke="#0369a1" stroke-width="2"/><circle cx="50" cy="62" r="28" fill="#38bdf8" stroke="#0369a1" stroke-width="3"/><path d="M26,64 A24,24 0 0,0 74,64 Z" fill="#0284c7" opacity="0.65"/><ellipse cx="38" cy="52" rx="6" ry="10" transform="rotate(20 38 52)" fill="#fff" opacity="0.8"/><circle cx="56" cy="58" r="3" fill="#e0f2fe"/><circle cx="48" cy="70" r="2.5" fill="#e0f2fe"/></svg>`
+            },
+            {
+                id: 'demon_rimuru',
+                name: '真魔王利姆路',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="56" r="38" fill="#fde047" opacity="0.3"/><path d="M32,30 L26,10 L42,22 L50,6 L58,22 L74,10 L68,30 Z" fill="#fde047" stroke="#92400e" stroke-width="2.2" stroke-linejoin="round"/><circle cx="50" cy="18" r="3" fill="#38bdf8"/><path d="M16,74 C14,44 30,26 50,26 C70,26 86,44 84,74 C82,86 68,90 50,90 C32,90 18,86 16,74 Z" fill="#2563eb" stroke="#fde047" stroke-width="3"/><ellipse cx="36" cy="40" rx="9" ry="4.5" transform="rotate(-22 36 40)" fill="#bae6fd" opacity="0.8"/><circle cx="38" cy="58" r="4.5" fill="#fef08a"/><circle cx="62" cy="58" r="4.5" fill="#fef08a"/><path d="M44,68 Q50,74 56,68" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`
+            }
+        ];
+
+        /* =========================================================
+           2. 5 關卡設定
+        ========================================================= */
+        const STAGES = [
+            { stage: 1, pairs: 4, cols: 2, rows: 4, time: 30, label: '第 1 關 (2×4)' },
+            { stage: 2, pairs: 6, cols: 3, rows: 4, time: 45, label: '第 2 關 (3×4)' },
+            { stage: 3, pairs: 8, cols: 4, rows: 4, time: 60, label: '第 3 關 (4×4)' },
+            { stage: 4, pairs: 10, cols: 4, rows: 5, time: 75, label: '第 4 關 (4×5)' },
+            { stage: 5, pairs: 12, cols: 4, rows: 6, time: 90, label: '第 5 關 (4×6)' }
+        ];
+
+        const STORAGE_KEY = 'slime_memory_save_v1';
+
+        /* =========================================================
+           3. Web Audio API 合成音效引擎
+        ========================================================= */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled || !audioCtx) return;
+            const now = audioCtx.currentTime;
+
+            if (type === 'flip') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(760, now + 0.06);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            } else if (type === 'match') {
+                [523.25, 659.25, 783.99].forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.045);
+                    gain.gain.setValueAtTime(0.15, now + i * 0.045);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.24);
+                    osc.start(now + i * 0.045);
+                    osc.stop(now + i * 0.045 + 0.25);
+                });
+            } else if (type === 'mismatch') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(210, now);
+                osc.frequency.linearRampToValueAtTime(140, now + 0.16);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                osc.start(now);
+                osc.stop(now + 0.19);
+            } else if (type === 'clear') {
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.09);
+                    gain.gain.setValueAtTime(0.18, now + i * 0.09);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.4);
+                    osc.start(now + i * 0.09);
+                    osc.stop(now + i * 0.09 + 0.42);
+                });
+            } else if (type === 'fail') {
+                [330, 293.66, 246.94, 196].forEach((freq, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.1);
+                    gain.gain.setValueAtTime(0.11, now + i * 0.1);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.25);
+                    osc.start(now + i * 0.1);
+                    osc.stop(now + i * 0.1 + 0.26);
+                });
+            }
+        }
+
+        /* =========================================================
+           4. 進度儲存與遊戲狀態
+        ========================================================= */
+        function loadSave() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return { maxCleared: 0, stars: {} };
+        }
+
+        function saveProgress(data) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) {}
+        }
+
+        let saveData = loadSave();
+        let currentStageIndex = 0; // 0 ~ 4
+        let firstCard = null;
+        let secondCard = null;
+        let lockBoard = false;
+        let matchedPairs = 0;
+        let moves = 0;
+        let timeLeft = 30;
+        let totalTime = 30;
+        let timerInterval = null;
+        let isGameActive = false;
+
+        // DOM 參照
+        const cardGrid = document.getElementById('card-grid');
+        const stageLabel = document.getElementById('stage-label');
+        const matchedCountEl = document.getElementById('matched-count');
+        const totalPairsEl = document.getElementById('total-pairs');
+        const movesDisplay = document.getElementById('moves-display');
+        const timeBar = document.getElementById('time-bar');
+        const timeText = document.getElementById('time-text');
+        const stageBestStarsEl = document.getElementById('stage-best-stars');
+        const maxClearedText = document.getElementById('max-cleared-text');
+        const startModal = document.getElementById('start-modal');
+        const clearModal = document.getElementById('clear-modal');
+        const failModal = document.getElementById('fail-modal');
+        const stageBtnsContainer = document.getElementById('stage-buttons-container');
+        const soundBtn = document.getElementById('sound-btn');
+        const soundOnIcon = document.getElementById('sound-on-icon');
+        const soundOffIcon = document.getElementById('sound-off-icon');
+
+        // 開始畫面利姆路預覽
+        document.getElementById('hero-preview').innerHTML = ITEMS[0].svg;
+
+        // 建立背景魔法光球
+        function createOrbs() {
+            const layer = document.getElementById('orb-layer');
+            const colors = ['#38bdf8', '#a855f7', '#fde047', '#818cf8'];
+            for (let i = 0; i < 14; i++) {
+                const orb = document.createElement('div');
+                orb.className = 'magic-orb';
+                const size = 6 + Math.random() * 14;
+                orb.style.width = `${size}px`;
+                orb.style.height = `${size}px`;
+                orb.style.left = `${Math.random() * 100}%`;
+                orb.style.background = colors[i % colors.length];
+                orb.style.animationDuration = `${9 + Math.random() * 11}s`;
+                orb.style.animationDelay = `${Math.random() * 8}s`;
+                layer.appendChild(orb);
+            }
+        }
+        createOrbs();
+
+        function formatStars(count) {
+            let s = '';
+            for (let i = 0; i < 3; i++) s += i < count ? '★' : '☆';
+            return s;
+        }
+
+        function refreshProgressUI() {
+            maxClearedText.textContent = saveData.maxCleared > 0
+                ? (saveData.maxCleared >= 5 ? '全 5 關破關👑' : `第 ${saveData.maxCleared} 關`)
+                : '尚未通關';
+
+            const curStageNum = STAGES[currentStageIndex].stage;
+            stageBestStarsEl.textContent = formatStars(saveData.stars[curStageNum] || 0);
+
+            stageBtnsContainer.innerHTML = '';
+            STAGES.forEach((st, idx) => {
+                const unlocked = idx === 0 || idx <= saveData.maxCleared;
+                const stars = saveData.stars[st.stage] || 0;
+                const btn = document.createElement('button');
+                btn.className = `rounded-xl py-2 px-1 flex flex-col items-center justify-center border-2 transition-transform active:scale-95 ${
+                    unlocked
+                        ? 'bg-indigo-900/90 border-amber-400 text-amber-200'
+                        : 'bg-slate-800/60 border-slate-600 text-slate-400 opacity-75'
+                }`;
+                btn.innerHTML = `
+                    <span class="text-xs font-black">${st.stage}</span>
+                    <span class="text-[9px] leading-none mt-0.5 ${unlocked ? 'text-amber-300' : 'text-slate-500'}">${unlocked ? formatStars(stars) : '🔒'}</span>
+                `;
+                btn.addEventListener('click', () => {
+                    if (!unlocked) return;
+                    initAudio();
+                    startStage(idx);
+                });
+                stageBtnsContainer.appendChild(btn);
+            });
+        }
+
+        /* =========================================================
+           5. 洗牌與關卡啟動邏輯
+        ========================================================= */
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function startStage(stageIdx) {
+            clearInterval(timerInterval);
+            currentStageIndex = stageIdx;
+            const cfg = STAGES[stageIdx];
+
+            firstCard = null;
+            secondCard = null;
+            lockBoard = false;
+            matchedPairs = 0;
+            moves = 0;
+            totalTime = cfg.time;
+            timeLeft = cfg.time;
+            isGameActive = true;
+
+            startModal.classList.add('hidden');
+            clearModal.classList.add('hidden');
+            failModal.classList.add('hidden');
+
+            stageLabel.textContent = `第 ${cfg.stage} 關`;
+            matchedCountEl.textContent = '0';
+            totalPairsEl.textContent = cfg.pairs;
+            movesDisplay.textContent = '0';
+            timeText.textContent = `${cfg.time}s`;
+            timeBar.style.width = '100%';
+            timeBar.className = 'h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-300 rounded-full transition-all duration-100 w-full';
+            refreshProgressUI();
+
+            // 設定網格欄位與列數
+            cardGrid.style.gridTemplateColumns = `repeat(${cfg.cols}, minmax(0, 1fr))`;
+            cardGrid.style.gridTemplateRows = `repeat(${cfg.rows}, minmax(0, 1fr))`;
+
+            // 挑選本關角色並成對洗牌
+            const selectedItems = shuffle(ITEMS).slice(0, cfg.pairs);
+            const deck = shuffle([...selectedItems, ...selectedItems]);
+
+            cardGrid.innerHTML = '';
+            deck.forEach((item) => {
+                const scene = document.createElement('div');
+                scene.className = 'card-scene';
+                scene.dataset.id = item.id;
+
+                const showName = cfg.pairs <= 8;
+                scene.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-face card-back">
+                            ${CARD_BACK_SVG}
+                        </div>
+                        <div class="card-face card-front">
+                            <div class="${showName ? 'w-[74%] h-[74%]' : 'w-[82%] h-[82%]'} flex items-center justify-center">
+                                ${item.svg}
+                            </div>
+                            ${showName ? `<span class="text-[10px] sm:text-xs font-black text-indigo-900 leading-none mt-0.5 truncate max-w-full px-1">${item.name}</span>` : ''}
+                        </div>
+                    </div>
+                `;
+
+                scene.addEventListener('click', () => onCardClick(scene));
+                cardGrid.appendChild(scene);
+            });
+
+            // 啟動倒數計時
+            timerInterval = setInterval(() => {
+                if (!isGameActive) return;
+                timeLeft = Math.max(0, timeLeft - 0.1);
+                const pct = (timeLeft / totalTime) * 100;
+                timeBar.style.width = `${pct}%`;
+                timeText.textContent = `${Math.ceil(timeLeft)}s`;
+
+                if (timeLeft <= 8) {
+                    timeBar.className = 'h-full bg-gradient-to-r from-rose-500 to-orange-400 rounded-full transition-all duration-100 timer-danger';
+                }
+
+                if (timeLeft <= 0) {
+                    onTimeUp();
+                }
+            }, 100);
+        }
+
+        /* =========================================================
+           6. 翻牌配對互動
+        ========================================================= */
+        function onCardClick(cardEl) {
+            if (!isGameActive || lockBoard) return;
+            if (cardEl === firstCard) return;
+            if (cardEl.classList.contains('is-matched')) return;
+
+            initAudio();
+            playSound('flip');
+            cardEl.classList.add('is-flipped');
+
+            if (!firstCard) {
+                firstCard = cardEl;
+                return;
+            }
+
+            secondCard = cardEl;
+            moves++;
+            movesDisplay.textContent = moves;
+            lockBoard = true;
+
+            const isMatch = firstCard.dataset.id === secondCard.dataset.id;
+
+            if (isMatch) {
+                handleMatch();
+            } else {
+                handleMismatch();
+            }
+        }
+
+        function handleMatch() {
+            playSound('match');
+            const c1 = firstCard;
+            const c2 = secondCard;
+
+            c1.classList.add('is-matched', 'just-matched');
+            c2.classList.add('is-matched', 'just-matched');
+
+            setTimeout(() => {
+                c1.classList.remove('just-matched');
+                c2.classList.remove('just-matched');
+            }, 460);
+
+            matchedPairs++;
+            matchedCountEl.textContent = matchedPairs;
+
+            firstCard = null;
+            secondCard = null;
+            lockBoard = false;
+
+            if (matchedPairs >= STAGES[currentStageIndex].pairs) {
+                setTimeout(onStageClear, 420);
+            }
+        }
+
+        function handleMismatch() {
+            const c1 = firstCard;
+            const c2 = secondCard;
+
+            setTimeout(() => {
+                playSound('mismatch');
+                c1.classList.add('is-mismatch');
+                c2.classList.add('is-mismatch');
+            }, 260);
+
+            setTimeout(() => {
+                c1.classList.remove('is-flipped', 'is-mismatch');
+                c2.classList.remove('is-flipped', 'is-mismatch');
+                firstCard = null;
+                secondCard = null;
+                lockBoard = false;
+            }, 720);
+        }
+
+        /* =========================================================
+           7. 過關與失敗結算
+        ========================================================= */
+        function onStageClear() {
+            isGameActive = false;
+            clearInterval(timerInterval);
+            playSound('clear');
+
+            const cfg = STAGES[currentStageIndex];
+            const ratio = timeLeft / totalTime;
+            const earnedStars = ratio >= 0.45 ? 3 : (ratio >= 0.2 ? 2 : 1);
+
+            if (cfg.stage > saveData.maxCleared) {
+                saveData.maxCleared = cfg.stage;
+            }
+            const prevBest = saveData.stars[cfg.stage] || 0;
+            if (earnedStars > prevBest) {
+                saveData.stars[cfg.stage] = earnedStars;
+            }
+            saveProgress(saveData);
+            refreshProgressUI();
+
+            const isFinalStage = currentStageIndex === STAGES.length - 1;
+            document.getElementById('clear-subtitle').textContent = isFinalStage ? 'ALL STAGES CLEAR' : 'STAGE CLEAR';
+            document.getElementById('clear-title').textContent = isFinalStage ? '魔王認證・全破關！' : `第 ${cfg.stage} 關通關！`;
+            document.getElementById('clear-time-left').textContent = `${Math.ceil(timeLeft)}s`;
+            document.getElementById('clear-moves').textContent = moves;
+
+            const starsContainer = document.getElementById('clear-stars');
+            starsContainer.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const span = document.createElement('span');
+                span.textContent = i < earnedStars ? '★' : '☆';
+                span.className = `star-pop ${i < earnedStars ? 'text-amber-300 drop-shadow' : 'text-slate-600'}`;
+                span.style.animationDelay = `${i * 0.14}s`;
+                starsContainer.appendChild(span);
+            }
+
+            const allClearBadge = document.getElementById('all-clear-badge');
+            const nextBtn = document.getElementById('next-stage-btn');
+
+            if (isFinalStage) {
+                allClearBadge.classList.remove('hidden');
+                nextBtn.textContent = '返回選關';
+            } else {
+                allClearBadge.classList.add('hidden');
+                nextBtn.textContent = `前往第 ${cfg.stage + 1} 關`;
+            }
+
+            clearModal.classList.remove('hidden');
+        }
+
+        function onTimeUp() {
+            isGameActive = false;
+            lockBoard = true;
+            clearInterval(timerInterval);
+            playSound('fail');
+
+            const cfg = STAGES[currentStageIndex];
+            document.getElementById('fail-progress').textContent = `${matchedPairs}/${cfg.pairs}`;
+            failModal.classList.remove('hidden');
+        }
+
+        /* =========================================================
+           8. 按鈕事件綁定
+        ========================================================= */
+        document.getElementById('quick-start-btn').addEventListener('click', () => {
+            initAudio();
+            startStage(0);
+        });
+
+        document.getElementById('stage-select-btn').addEventListener('click', () => {
+            clearInterval(timerInterval);
+            isGameActive = false;
+            refreshProgressUI();
+            startModal.classList.remove('hidden');
+        });
+
+        document.getElementById('next-stage-btn').addEventListener('click', () => {
+            initAudio();
+            if (currentStageIndex < STAGES.length - 1) {
+                startStage(currentStageIndex + 1);
+            } else {
+                clearModal.classList.add('hidden');
+                refreshProgressUI();
+                startModal.classList.remove('hidden');
+            }
+        });
+
+        document.getElementById('replay-clear-btn').addEventListener('click', () => {
+            initAudio();
+            startStage(currentStageIndex);
+        });
+
+        document.getElementById('retry-stage-btn').addEventListener('click', () => {
+            initAudio();
+            startStage(currentStageIndex);
+        });
+
+        document.getElementById('restart-first-btn').addEventListener('click', () => {
+            initAudio();
+            startStage(0);
+        });
+
+        soundBtn.addEventListener('click', () => {
+            initAudio();
+            soundEnabled = !soundEnabled;
+            soundOnIcon.classList.toggle('hidden', !soundEnabled);
+            soundOffIcon.classList.toggle('hidden', soundEnabled);
+        });
+
+        // 初始渲染關卡選單
+        refreshProgressUI();
+    </script>
+</body>
+</html>

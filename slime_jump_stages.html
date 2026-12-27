@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>轉生史萊姆：天空大冒險（闖關版）</title>
+    <!-- 引入繁體中文字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 基礎設定與 iPhone Safari 觸控優化 */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+            touch-action: none;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0b1120 100%);
+        }
+
+        /* 遊戲主容器（手機滿版，電腦置中） */
+        #game-shell {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+            max-width: 480px;
+            margin: 0 auto;
+            overflow: hidden;
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.55);
+            background: #1e1b4b;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* 魔物國奇幻藍紫高對比圓角卡片 */
+        .rpg-card {
+            background: linear-gradient(180deg, rgba(30, 27, 75, 0.94) 0%, rgba(15, 23, 42, 0.96) 100%);
+            border: 2.5px solid #f5c542;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 245, 190, 0.25);
+            backdrop-filter: blur(10px);
+        }
+
+        /* HUD 輕量毛玻璃面板 */
+        .hud-pill {
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid rgba(245, 197, 66, 0.8);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(6px);
+        }
+
+        /* 立體金色按鈕 */
+        .btn-gold {
+            background: linear-gradient(180deg, #ffe066 0%, #f5b921 100%);
+            border: 2.5px solid #fff8d6;
+            color: #4a2a00;
+            box-shadow: 0 5px 0 #9e6700, 0 10px 22px rgba(245, 185, 33, 0.3);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .btn-gold:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #9e6700;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+            border: 2px solid #94a3b8;
+            color: #f8fafc;
+            box-shadow: 0 4px 0 #0f172a;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .btn-secondary:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #0f172a;
+        }
+
+        /* 過關星星彈跳動畫 */
+        .star-pop {
+            animation: starBounce 0.5s cubic-bezier(0.22, 1.5, 0.36, 1) both;
+        }
+        @keyframes starBounce {
+            0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center">
+
+    <div id="game-shell">
+        <!-- 遊戲主畫布 -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- 頂部 HUD 狀態列 -->
+        <header id="hud" class="absolute top-0 left-0 right-0 px-3 pt-2.5 flex flex-col gap-1.5 pointer-events-none z-10 hidden">
+            <div class="flex items-center justify-between gap-2">
+                <!-- 關卡名稱與生命/護盾狀態 -->
+                <div class="hud-pill rounded-2xl px-3 py-1.5 flex items-center gap-2.5 pointer-events-auto">
+                    <div class="flex flex-col leading-tight">
+                        <span id="hud-stage-num" class="text-[10px] font-black text-amber-300 tracking-wider">第 1 關</span>
+                        <span id="hud-stage-name" class="text-sm font-black text-white whitespace-nowrap">鳩拉森林</span>
+                    </div>
+                    <div class="h-6 w-[1.5px] bg-amber-400/40 rounded-full"></div>
+                    <!-- 護盾狀態 -->
+                    <div id="shield-badge" class="flex items-center gap-1 text-xs font-black text-sky-300">
+                        <span>🛡️</span>
+                        <span id="shield-text">護盾</span>
+                    </div>
+                </div>
+
+                <!-- 暫停與回選關按鈕 -->
+                <div class="flex items-center gap-1.5 pointer-events-auto">
+                    <button id="pause-btn" class="hud-pill rounded-xl px-2.5 py-1.5 text-xs font-black text-amber-200 active:scale-95 transition-transform" aria-label="暫停">
+                        暫停
+                    </button>
+                    <button id="home-btn" class="hud-pill rounded-xl px-2.5 py-1.5 text-xs font-black text-sky-200 active:scale-95 transition-transform" aria-label="選關">
+                        選關
+                    </button>
+                    <button id="sound-btn" class="hud-pill rounded-xl p-1.5 text-amber-200 active:scale-95 transition-transform" aria-label="音效">
+                        <svg id="sound-on-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+                        </svg>
+                        <svg id="sound-off-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 即時高度 / 目標高度進度條 -->
+            <div class="hud-pill rounded-full px-2.5 py-1 flex items-center gap-2">
+                <span class="text-[11px] font-black text-sky-300 tabular-nums min-w-[44px]"><span id="hud-height">0</span>m</span>
+                <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-600">
+                    <div id="hud-progress" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-300 w-0 rounded-full transition-all duration-100"></div>
+                </div>
+                <span class="text-[11px] font-black text-amber-300 tabular-nums min-w-[46px] text-right"><span id="hud-target">300</span>m</span>
+            </div>
+        </header>
+
+        <!-- 選關首頁 -->
+        <div id="select-screen" class="absolute inset-0 z-20 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+            <div class="rpg-card rounded-3xl w-full max-w-sm p-5 flex flex-col items-center text-center gap-3.5 max-h-[92dvh] overflow-y-auto">
+                <!-- Q 版利姆路 SVG 預覽 -->
+                <div class="w-16 h-16 animate-bounce drop-shadow-md shrink-0">
+                    <svg viewBox="0 0 100 100" class="w-full h-full">
+                        <defs>
+                            <radialGradient id="slimeHero" cx="35%" cy="30%" r="70%">
+                                <stop offset="0%" stop-color="#e0f7ff"/>
+                                <stop offset="50%" stop-color="#38bdf8"/>
+                                <stop offset="100%" stop-color="#0284c7"/>
+                            </radialGradient>
+                        </defs>
+                        <path d="M14,72 C12,42 28,22 50,22 C72,22 88,42 86,72 C84,86 68,92 50,92 C32,92 16,86 14,72 Z" fill="url(#slimeHero)" stroke="#0369a1" stroke-width="3"/>
+                        <ellipse cx="36" cy="37" rx="10" ry="5.5" transform="rotate(-22 36 37)" fill="#ffffff" opacity="0.8"/>
+                        <circle cx="38" cy="56" r="4.5" fill="#0f172a"/>
+                        <circle cx="62" cy="56" r="4.5" fill="#0f172a"/>
+                        <ellipse cx="28" cy="63" rx="5" ry="3" fill="#f472b6" opacity="0.7"/>
+                        <ellipse cx="72" cy="63" rx="5" ry="3" fill="#f472b6" opacity="0.7"/>
+                        <path d="M45,65 Q50,70 55,65" fill="none" stroke="#0f172a" stroke-width="2.8" stroke-linecap="round"/>
+                    </svg>
+                </div>
+
+                <div>
+                    <p class="text-[11px] font-black tracking-widest text-sky-300">朱拉・坦派斯特聯邦國</p>
+                    <h1 class="text-2xl font-black text-amber-200 leading-tight">轉生史萊姆<br><span class="text-white text-xl">天空大冒險（闖關版）</span></h1>
+                </div>
+
+                <!-- 5 關卡列表 -->
+                <div id="stage-list" class="w-full flex flex-col gap-2"></div>
+
+                <div class="w-full bg-slate-900/75 border border-amber-400/30 rounded-2xl p-2.5 text-[11px] font-bold text-slate-300 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+                    <span>🧪 藥水大跳躍</span>
+                    <span>🪽 風之無敵衝刺</span>
+                    <span>☠️ 黑暗料理</span>
+                    <span>← 左右滑動 →</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 暫停彈窗 -->
+        <div id="pause-screen" class="absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm hidden">
+            <div class="rpg-card rounded-3xl w-full max-w-xs p-6 flex flex-col items-center text-center gap-4">
+                <h2 class="text-2xl font-black text-amber-200">遊戲暫停</h2>
+                <div class="w-full flex flex-col gap-2.5">
+                    <button id="resume-btn" class="btn-gold w-full py-3 rounded-2xl text-lg font-black">繼續挑戰</button>
+                    <button id="pause-restart-btn" class="btn-secondary w-full py-2.5 rounded-2xl text-sm font-bold">重新開始本關</button>
+                    <button id="pause-home-btn" class="btn-secondary w-full py-2.5 rounded-2xl text-sm font-bold">返回選關</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 過關彈窗 (STAGE CLEAR) -->
+        <div id="clear-screen" class="absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm hidden">
+            <div class="rpg-card rounded-3xl w-full max-w-xs p-6 flex flex-col items-center text-center gap-3.5">
+                <div>
+                    <p id="clear-subtitle" class="text-xs font-black tracking-widest text-emerald-300">STAGE CLEAR</p>
+                    <h2 id="clear-title" class="text-2xl font-black text-amber-200 mt-0.5">第 1 關過關！</h2>
+                </div>
+
+                <!-- 1~3 顆星 -->
+                <div id="clear-stars" class="flex items-center justify-center gap-2 text-4xl my-0.5"></div>
+
+                <div class="w-full grid grid-cols-2 gap-2">
+                    <div class="bg-slate-900/80 border border-slate-700 rounded-xl py-2 px-2">
+                        <div class="text-[10px] font-bold text-slate-400">通關高度</div>
+                        <div class="text-xl font-black text-sky-300 tabular-nums"><span id="clear-height">300</span>m</div>
+                    </div>
+                    <div class="bg-slate-900/80 border border-slate-700 rounded-xl py-2 px-2">
+                        <div class="text-[10px] font-bold text-slate-400">本關耗時</div>
+                        <div class="text-xl font-black text-amber-200 tabular-nums"><span id="clear-time">0</span>s</div>
+                    </div>
+                </div>
+
+                <div class="w-full flex flex-col gap-2">
+                    <button id="next-stage-btn" class="btn-gold w-full py-3 rounded-2xl text-lg font-black">下一關</button>
+                    <button id="clear-home-btn" class="btn-secondary w-full py-2.5 rounded-2xl text-sm font-bold">返回選關</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 失敗彈窗 -->
+        <div id="fail-screen" class="absolute inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm hidden">
+            <div class="rpg-card rounded-3xl w-full max-w-xs p-6 flex flex-col items-center text-center gap-3.5">
+                <div class="text-5xl">💦</div>
+                <div>
+                    <p id="fail-reason" class="text-xs font-black text-rose-400 mb-1">不小心墜落了！</p>
+                    <h2 class="text-2xl font-black text-white">挑戰失敗</h2>
+                </div>
+
+                <div class="w-full bg-slate-900/80 border border-slate-700 rounded-2xl py-3 px-3">
+                    <span class="text-xs font-bold text-slate-400">抵達高度 / 目標</span>
+                    <div class="text-3xl font-black text-sky-300 tabular-nums mt-0.5">
+                        <span id="fail-height">0</span>m <span class="text-base text-slate-400">/ <span id="fail-target">300</span>m</span>
+                    </div>
+                </div>
+
+                <div class="w-full flex flex-col gap-2">
+                    <button id="retry-btn" class="btn-gold w-full py-3 rounded-2xl text-lg font-black">再試一次</button>
+                    <button id="fail-home-btn" class="btn-secondary w-full py-2.5 rounded-2xl text-sm font-bold">返回選關</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. 5 大關卡設定與進度儲存
+        ========================================================= */
+        const STAGES = [
+            {
+                id: 1, name: '鳩拉森林', target: 300,
+                gapMin: 56, gapMax: 72,
+                movingRate: 0.16, movingSpeedMin: 1.0, movingSpeedMax: 1.8,
+                breakRate: 0.12, trapRate: 0,
+                itemRate: 0.18,
+                bgTop: '#10b981', bgBot: '#064e3b',
+                desc: '平台密度高・慢速移動雲・無陷阱'
+            },
+            {
+                id: 2, name: '魔物國上空', target: 500,
+                gapMin: 60, gapMax: 78,
+                movingRate: 0.24, movingSpeedMin: 1.6, movingSpeedMax: 2.6,
+                breakRate: 0.22, trapRate: 0,
+                itemRate: 0.17,
+                bgTop: '#0284c7', bgBot: '#1e1b4b',
+                desc: '移動雲加快・較多脆弱枯枝'
+            },
+            {
+                id: 3, name: '暴風龍雲海', target: 750,
+                gapMin: 64, gapMax: 82,
+                movingRate: 0.30, movingSpeedMin: 2.1, movingSpeedMax: 3.3,
+                breakRate: 0.24, trapRate: 0.08,
+                itemRate: 0.16,
+                bgTop: '#312e81', bgBot: '#0f172a',
+                desc: '加入紫苑黑暗料理・移動雲加速'
+            },
+            {
+                id: 4, name: '魔王領空', target: 1000,
+                gapMin: 68, gapMax: 88,
+                movingRate: 0.36, movingSpeedMin: 2.6, movingSpeedMax: 3.9,
+                breakRate: 0.28, trapRate: 0.12,
+                itemRate: 0.18,
+                bgTop: '#4c1d95', bgBot: '#0f172a',
+                desc: '間距微增・高比例移動雲與黑暗料理'
+            },
+            {
+                id: 5, name: '星之極境', target: 1300,
+                gapMin: 70, gapMax: 92,
+                movingRate: 0.42, movingSpeedMin: 3.2, movingSpeedMax: 4.6,
+                breakRate: 0.28, trapRate: 0.15,
+                itemRate: 0.22,
+                bgTop: '#1e1b4b', bgBot: '#020617',
+                desc: '高速移動雲・豐富道具・終極試煉'
+            }
+        ];
+
+        const STORAGE_KEY = 'slime_jump_stages_save_v1';
+
+        function loadSave() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return { maxUnlocked: 1, stars: {} };
+        }
+
+        function writeSave(data) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) {}
+        }
+
+        let saveData = loadSave();
+        let currentStageIdx = 0;
+        let currentStage = STAGES[0];
+
+        /* =========================================================
+           2. Web Audio API 合成音效引擎
+        ========================================================= */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled || !audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'jump') {
+                // Q 彈水滴跳躍聲
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(240, now);
+                osc.frequency.exponentialRampToValueAtTime(520, now + 0.11);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.14);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            } else if (type === 'cloud') {
+                // 移動雲魔法彈跳音
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(360, now);
+                osc.frequency.exponentialRampToValueAtTime(720, now + 0.13);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.16);
+                osc.start(now);
+                osc.stop(now + 0.17);
+            } else if (type === 'potion') {
+                // 藥水超高彈跳音
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(340, now);
+                osc.frequency.exponentialRampToValueAtTime(1040, now + 0.24);
+                gain.gain.setValueAtTime(0.26, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.28);
+                osc.start(now);
+                osc.stop(now + 0.29);
+            } else if (type === 'boost') {
+                // 嵐牙風之加護衝刺音
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(280, now);
+                osc.frequency.exponentialRampToValueAtTime(1120, now + 0.35);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.38);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } else if (type === 'break') {
+                // 枯枝碎裂音
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(170, now);
+                osc.frequency.exponentialRampToValueAtTime(65, now + 0.09);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.11);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            } else if (type === 'trap') {
+                // 踩到紫苑黑暗料理警告音
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(190, now);
+                osc.frequency.linearRampToValueAtTime(85, now + 0.26);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.32);
+            } else if (type === 'clear') {
+                // 過關號角
+                osc.disconnect();
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(freq, now + i * 0.09);
+                    g.gain.setValueAtTime(0.22, now + i * 0.09);
+                    g.gain.exponentialRampToValueAtTime(0.005, now + i * 0.09 + 0.4);
+                    o.start(now + i * 0.09);
+                    o.stop(now + i * 0.09 + 0.42);
+                });
+            }
+        }
+
+        /* =========================================================
+           3. 畫布與遊戲狀態
+        ========================================================= */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const shell = document.getElementById('game-shell');
+
+        const hudEl = document.getElementById('hud');
+        const hudStageNum = document.getElementById('hud-stage-num');
+        const hudStageName = document.getElementById('hud-stage-name');
+        const hudHeight = document.getElementById('hud-height');
+        const hudTarget = document.getElementById('hud-target');
+        const hudProgress = document.getElementById('hud-progress');
+        const shieldBadge = document.getElementById('shield-badge');
+        const shieldText = document.getElementById('shield-text');
+
+        const selectScreen = document.getElementById('select-screen');
+        const stageListEl = document.getElementById('stage-list');
+        const pauseScreen = document.getElementById('pause-screen');
+        const clearScreen = document.getElementById('clear-screen');
+        const failScreen = document.getElementById('fail-screen');
+
+        const soundOnIcon = document.getElementById('sound-on-icon');
+        const soundOffIcon = document.getElementById('sound-off-icon');
+
+        let width = 390;
+        let height = 700;
+        let gameState = 'menu'; // menu | playing | paused | clear | fail
+        let animationId = null;
+
+        // 物理常數
+        const GRAVITY = 0.45;
+        const JUMP_VELOCITY = -13.0;
+        const POTION_VELOCITY = -21.5;
+        const BOOST_VELOCITY = -16.8;
+
+        // 遊戲資料
+        let player;
+        let platforms = [];
+        let items = [];
+        let hazards = [];
+        let particles = [];
+        let bgStars = [];
+        let maxScrollY = 0;
+        let currentHeightM = 0;
+        let boostTimer = 0;
+        let hasShield = true;
+        let startTimeMs = 0;
+        let elapsedSeconds = 0;
+        let pauseStartMs = 0;
+
+        // 控制狀態
+        let keys = { left: false, right: false };
+        let pointerActive = false;
+        let pointerTargetX = null;
+
+        function resizeCanvas() {
+            const rect = shell.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            width = rect.width;
+            height = rect.height;
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            if (bgStars.length === 0) initStars();
+            if (gameState !== 'playing') drawBackground();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function initStars() {
+            bgStars = [];
+            for (let i = 0; i < 48; i++) {
+                bgStars.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: 1 + Math.random() * 2,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function formatStars(count) {
+            let s = '';
+            for (let i = 0; i < 3; i++) s += i < count ? '★' : '☆';
+            return s;
+        }
+
+        function renderStageSelect() {
+            stageListEl.innerHTML = '';
+            STAGES.forEach((st, idx) => {
+                const unlocked = st.id <= saveData.maxUnlocked;
+                const stars = saveData.stars[st.id] || 0;
+
+                const row = document.createElement('button');
+                row.className = `w-full rounded-2xl p-3 flex items-center justify-between border-2 text-left transition-transform active:scale-[0.98] ${
+                    unlocked
+                        ? 'bg-slate-900/85 border-amber-400/90 hover:bg-indigo-950/90'
+                        : 'bg-slate-900/45 border-slate-700 opacity-65'
+                }`;
+                row.innerHTML = `
+                    <div class="flex flex-col min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-black px-2 py-0.5 rounded-full ${unlocked ? 'bg-amber-400 text-amber-950' : 'bg-slate-700 text-slate-300'}">第 ${st.id} 關</span>
+                            <span class="text-base font-black text-white truncate">${st.name}</span>
+                        </div>
+                        <span class="text-[11px] font-bold text-slate-300 mt-1">目標 ${st.target}m · ${st.desc}</span>
+                    </div>
+                    <div class="shrink-0 ml-2 text-right">
+                        <div class="text-sm font-black ${unlocked ? 'text-amber-300' : 'text-slate-500'}">${unlocked ? formatStars(stars) : '🔒'}</div>
+                    </div>
+                `;
+                row.addEventListener('click', () => {
+                    if (!unlocked) return;
+                    initAudio();
+                    startStage(idx);
+                });
+                stageListEl.appendChild(row);
+            });
+        }
+
+        /* =========================================================
+           4. 關卡啟動與物件生成
+        ========================================================= */
+        function startStage(idx) {
+            currentStageIdx = idx;
+            currentStage = STAGES[idx];
+
+            player = {
+                x: width / 2,
+                y: height - 135,
+                w: 44,
+                h: 36,
+                vx: 0,
+                vy: JUMP_VELOCITY,
+                scaleX: 1,
+                scaleY: 1,
+                facing: 1
+            };
+
+            platforms = [];
+            items = [];
+            hazards = [];
+            particles = [];
+            maxScrollY = 0;
+            currentHeightM = 0;
+            boostTimer = 0;
+            hasShield = true;
+            pointerActive = false;
+            pointerTargetX = null;
+            startTimeMs = performance.now();
+            elapsedSeconds = 0;
+
+            // 起始安全大平台
+            platforms.push({
+                x: width / 2 - 52,
+                y: height - 80,
+                w: 104,
+                h: 18,
+                type: 'normal',
+                vx: 0,
+                broken: false
+            });
+
+            // 往上生成初始平台
+            let y = height - 148;
+            while (y > -80) {
+                spawnPlatformRow(y);
+                y -= currentStage.gapMin + Math.random() * (currentStage.gapMax - currentStage.gapMin);
+            }
+
+            // 更新 UI
+            hudStageNum.textContent = `第 ${currentStage.id} 關`;
+            hudStageName.textContent = currentStage.name;
+            hudTarget.textContent = currentStage.target;
+            hudHeight.textContent = '0';
+            hudProgress.style.width = '0%';
+            updateShieldUI();
+
+            selectScreen.classList.add('hidden');
+            pauseScreen.classList.add('hidden');
+            clearScreen.classList.add('hidden');
+            failScreen.classList.add('hidden');
+            hudEl.classList.remove('hidden');
+
+            gameState = 'playing';
+            cancelAnimationFrame(animationId);
+            animationId = requestAnimationFrame(loop);
+        }
+
+        function updateShieldUI() {
+            if (hasShield) {
+                shieldBadge.className = 'flex items-center gap-1 text-xs font-black text-sky-300';
+                shieldText.textContent = '護盾';
+            } else {
+                shieldBadge.className = 'flex items-center gap-1 text-xs font-black text-slate-500 line-through';
+                shieldText.textContent = '破裂';
+            }
+        }
+
+        function spawnPlatformRow(y) {
+            const pWidth = Math.max(60, 78 - currentStage.id * 3);
+            const x = Math.random() * (width - pWidth - 16) + 8;
+
+            const r = Math.random();
+            let type = 'normal';
+            let vx = 0;
+
+            if (r < currentStage.movingRate) {
+                type = 'moving';
+                const sp = currentStage.movingSpeedMin + Math.random() * (currentStage.movingSpeedMax - currentStage.movingSpeedMin);
+                vx = (Math.random() < 0.5 ? 1 : -1) * sp;
+            } else if (r < currentStage.movingRate + currentStage.breakRate) {
+                type = 'break';
+            }
+
+            platforms.push({ x, y, w: pWidth, h: 16, type, vx, broken: false });
+
+            // 生成道具
+            if (type !== 'break' && Math.random() < currentStage.itemRate) {
+                items.push({
+                    x: x + pWidth / 2,
+                    y: y - 15,
+                    type: Math.random() < 0.34 ? 'wings' : 'potion',
+                    collected: false
+                });
+            }
+
+            // 生成紫苑黑暗料理陷阱（第 3 關起）
+            if (currentStage.trapRate > 0 && currentHeightM > 20 && Math.random() < currentStage.trapRate) {
+                let hx = Math.random() * (width - 46) + 23;
+                if (Math.abs(hx - (x + pWidth / 2)) < 48) {
+                    hx = (hx + width / 2) % (width - 46) + 23;
+                }
+                hazards.push({
+                    x: hx,
+                    y: y - 34,
+                    r: 15,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function spawnParticles(x, y, color, count = 8) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 1.5 + Math.random() * 3.5;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(a) * sp,
+                    vy: Math.sin(a) * sp - 1,
+                    r: 2.5 + Math.random() * 3,
+                    color,
+                    life: 1
+                });
+            }
+        }
+
+        /* =========================================================
+           5. 繪製函式
+        ========================================================= */
+        function drawBackground() {
+            const grad = ctx.createLinearGradient(0, 0, 0, height);
+            grad.addColorStop(0, currentStage.bgTop);
+            grad.addColorStop(1, currentStage.bgBot);
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, width, height);
+
+            // 星塵點綴
+            const nowSec = performance.now() / 1000;
+            ctx.fillStyle = '#fef08a';
+            for (const s of bgStars) {
+                const alpha = 0.25 + 0.55 * Math.abs(Math.sin(nowSec * 1.8 + s.phase));
+                ctx.globalAlpha = currentStage.id >= 3 ? alpha : alpha * 0.45;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function roundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function drawPlatforms() {
+            for (const p of platforms) {
+                if (p.broken) continue;
+                ctx.save();
+                if (p.type === 'normal') {
+                    ctx.fillStyle = '#92400e';
+                    roundRect(ctx, p.x, p.y + 4, p.w, p.h - 2, 6);
+                    ctx.fill();
+                    ctx.fillStyle = '#22c55e';
+                    ctx.strokeStyle = '#15803d';
+                    ctx.lineWidth = 2;
+                    roundRect(ctx, p.x, p.y, p.w, p.h - 5, 6);
+                    ctx.fill();
+                    ctx.stroke();
+                } else if (p.type === 'moving') {
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.strokeStyle = '#0284c7';
+                    ctx.lineWidth = 2;
+                    roundRect(ctx, p.x, p.y, p.w, p.h, 8);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.fillStyle = '#e0f2fe';
+                    ctx.beginPath();
+                    ctx.arc(p.x + p.w * 0.25, p.y + p.h / 2, 2.5, 0, Math.PI * 2);
+                    ctx.arc(p.x + p.w * 0.5, p.y + p.h / 2, 3, 0, Math.PI * 2);
+                    ctx.arc(p.x + p.w * 0.75, p.y + p.h / 2, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = '#b45309';
+                    ctx.strokeStyle = '#451a03';
+                    ctx.lineWidth = 2;
+                    roundRect(ctx, p.x, p.y, p.w, p.h - 2, 5);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(p.x + p.w * 0.46, p.y);
+                    ctx.lineTo(p.x + p.w * 0.52, p.y + 7);
+                    ctx.lineTo(p.x + p.w * 0.48, p.y + 13);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        }
+
+        function drawItems() {
+            const t = performance.now() / 280;
+            for (const it of items) {
+                if (it.collected) continue;
+                const bob = Math.sin(t + it.x) * 3;
+                ctx.save();
+                ctx.translate(it.x, it.y + bob);
+                if (it.type === 'potion') {
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.strokeStyle = '#0369a1';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(0, 3, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.fillStyle = '#fef08a';
+                    ctx.fillRect(-3.5, -10, 7, 5);
+                    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+                    ctx.beginPath();
+                    ctx.arc(-3.5, 0, 2.5, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = '#0ea5e9';
+                    ctx.strokeStyle = '#fde047';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -10);
+                    ctx.lineTo(13, -2);
+                    ctx.lineTo(6, 10);
+                    ctx.lineTo(0, 6);
+                    ctx.lineTo(-6, 10);
+                    ctx.lineTo(-13, -2);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        }
+
+        function drawHazards() {
+            const t = performance.now() / 220;
+            for (const h of hazards) {
+                const floatY = Math.sin(t + h.phase) * 3.5;
+                ctx.save();
+                ctx.translate(h.x, h.y + floatY);
+                ctx.fillStyle = 'rgba(168, 85, 247, 0.35)';
+                ctx.beginPath();
+                ctx.arc(0, -11, 7 + Math.sin(t) * 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                const g = ctx.createRadialGradient(-4, -4, 2, 0, 0, h.r);
+                g.addColorStop(0, '#d8b4fe');
+                g.addColorStop(0.55, '#7e22ce');
+                g.addColorStop(1, '#3b0764');
+                ctx.fillStyle = g;
+                ctx.strokeStyle = '#1e1b4b';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.arc(0, 0, h.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(-7, -4); ctx.lineTo(-2, 1);
+                ctx.moveTo(-2, -4); ctx.lineTo(-7, 1);
+                ctx.moveTo(2, -4); ctx.lineTo(7, 1);
+                ctx.moveTo(7, -4); ctx.lineTo(2, 1);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawPlayer() {
+            ctx.save();
+            ctx.translate(player.x, player.y);
+            ctx.scale(player.scaleX, player.scaleY);
+
+            // 無敵風之加護
+            if (boostTimer > 0) {
+                ctx.strokeStyle = 'rgba(125, 211, 252, 0.9)';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(0, 0, 30, 0, Math.PI * 2);
+                ctx.stroke();
+            } else if (hasShield) {
+                // 護盾淡藍虛線環
+                ctx.strokeStyle = 'rgba(186, 230, 253, 0.55)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 4]);
+                ctx.beginPath();
+                ctx.arc(0, 0, 27, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // 利姆路果凍身體
+            const grad = ctx.createRadialGradient(-8, -10, 4, 0, 0, 26);
+            grad.addColorStop(0, '#d6f7ff');
+            grad.addColorStop(0.5, '#4bcffa');
+            grad.addColorStop(1, '#0fbcf9');
+
+            ctx.fillStyle = grad;
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-21, 8);
+            ctx.bezierCurveTo(-23, -15, -12, -20, 0, -20);
+            ctx.bezierCurveTo(12, -20, 23, -15, 21, 8);
+            ctx.bezierCurveTo(20, 17, 10, 18, 0, 18);
+            ctx.bezierCurveTo(-10, 18, -20, 17, -21, 8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+            ctx.beginPath();
+            ctx.ellipse(-8, -10, 6, 3.2, -0.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            const look = player.facing * 2.5;
+            ctx.fillStyle = 'rgba(255, 159, 243, 0.65)';
+            ctx.beginPath();
+            ctx.ellipse(-11 + look, 4, 3.5, 2, 0, 0, Math.PI * 2);
+            ctx.ellipse(11 + look, 4, 3.5, 2, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(-6.5 + look, -1, 2.7, 0, Math.PI * 2);
+            ctx.arc(6.5 + look, -1, 2.7, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(look, 3.5, 3.5, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawParticles() {
+            for (const pt of particles) {
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        /* =========================================================
+           6. 遊戲主迴圈
+        ========================================================= */
+        function loop() {
+            if (gameState !== 'playing') return;
+
+            // 左右移動
+            if (pointerActive && pointerTargetX !== null) {
+                const diff = pointerTargetX - player.x;
+                player.vx = Math.max(-11.5, Math.min(11.5, diff * 0.28));
+                if (Math.abs(diff) > 3) player.facing = diff > 0 ? 1 : -1;
+            } else if (keys.left) {
+                player.vx = -6.8;
+                player.facing = -1;
+            } else if (keys.right) {
+                player.vx = 6.8;
+                player.facing = 1;
+            } else {
+                player.vx *= 0.85;
+            }
+
+            player.x += player.vx;
+            if (player.x < -player.w / 2) player.x = width + player.w / 2;
+            else if (player.x > width + player.w / 2) player.x = -player.w / 2;
+
+            // 垂直物理
+            if (boostTimer > 0) {
+                boostTimer--;
+                player.vy = BOOST_VELOCITY;
+                if (boostTimer % 2 === 0) spawnParticles(player.x, player.y + 16, '#7dd3fc', 2);
+            } else {
+                player.vy += GRAVITY;
+            }
+            player.y += player.vy;
+
+            player.scaleX += (1 - player.scaleX) * 0.16;
+            player.scaleY += (1 - player.scaleY) * 0.16;
+
+            // 移動雲更新
+            for (const p of platforms) {
+                if (p.type === 'moving') {
+                    p.x += p.vx;
+                    if (p.x <= 4 || p.x + p.w >= width - 4) p.vx *= -1;
+                }
+            }
+
+            // 平台碰撞（下降時）
+            if (player.vy > 0) {
+                const footY = player.y + player.h / 2;
+                const prevFootY = footY - player.vy;
+                for (const p of platforms) {
+                    if (p.broken) continue;
+                    const withinX = player.x + 14 > p.x && player.x - 14 < p.x + p.w;
+                    const crossY = prevFootY <= p.y + 8 && footY >= p.y;
+                    if (withinX && crossY) {
+                        if (p.type === 'break') {
+                            p.broken = true;
+                            playSound('break');
+                            spawnParticles(p.x + p.w / 2, p.y + 8, '#b45309', 10);
+                        } else {
+                            player.y = p.y - player.h / 2;
+                            player.vy = JUMP_VELOCITY;
+                            player.scaleX = 1.3;
+                            player.scaleY = 0.72;
+                            playSound(p.type === 'moving' ? 'cloud' : 'jump');
+                            spawnParticles(player.x, p.y, p.type === 'moving' ? '#38bdf8' : '#7dd3fc', 5);
+                        }
+                        break;
+                    }
+                }
+            }
+
+            // 道具碰撞
+            for (const it of items) {
+                if (it.collected) continue;
+                if (Math.hypot(player.x - it.x, player.y - it.y) < 32) {
+                    it.collected = true;
+                    if (it.type === 'potion') {
+                        player.vy = POTION_VELOCITY;
+                        player.scaleX = 0.72;
+                        player.scaleY = 1.38;
+                        playSound('potion');
+                        spawnParticles(it.x, it.y, '#38bdf8', 16);
+                    } else {
+                        boostTimer = 95;
+                        playSound('boost');
+                        spawnParticles(it.x, it.y, '#fde047', 18);
+                    }
+                }
+            }
+
+            // 黑暗料理陷阱碰撞
+            if (boostTimer <= 0) {
+                for (let i = hazards.length - 1; i >= 0; i--) {
+                    const h = hazards[i];
+                    if (Math.hypot(player.x - h.x, player.y - h.y) < h.r + 14) {
+                        playSound('trap');
+                        spawnParticles(h.x, h.y, '#c084fc', 16);
+                        hazards.splice(i, 1);
+                        if (hasShield) {
+                            hasShield = false;
+                            updateShieldUI();
+                            player.vy = JUMP_VELOCITY * 0.9;
+                        } else {
+                            failStage('誤觸紫苑的黑暗料理！');
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // 鏡頭捲動與高度計算
+            const thresholdY = height * 0.44;
+            if (player.y < thresholdY) {
+                const shift = thresholdY - player.y;
+                player.y = thresholdY;
+                maxScrollY += shift;
+                for (const p of platforms) p.y += shift;
+                for (const it of items) it.y += shift;
+                for (const h of hazards) h.y += shift;
+                for (const pt of particles) pt.y += shift;
+
+                currentHeightM = Math.floor(maxScrollY / 10);
+                hudHeight.textContent = currentHeightM;
+                const pct = Math.min(100, (currentHeightM / currentStage.target) * 100);
+                hudProgress.style.width = `${pct}%`;
+
+                // 達成目標高度 → 過關！
+                if (currentHeightM >= currentStage.target) {
+                    clearStage();
+                    return;
+                }
+            }
+
+            // 補充上方平台
+            let highestY = height;
+            for (const p of platforms) if (p.y < highestY) highestY = p.y;
+            while (highestY > -80) {
+                highestY -= currentStage.gapMin + Math.random() * (currentStage.gapMax - currentStage.gapMin);
+                spawnPlatformRow(highestY);
+            }
+
+            platforms = platforms.filter(p => p.y < height + 60);
+            items = items.filter(it => it.y < height + 60 && !it.collected);
+            hazards = hazards.filter(h => h.y < height + 60);
+
+            for (const pt of particles) {
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.life -= 0.04;
+            }
+            particles = particles.filter(pt => pt.life > 0);
+
+            // 墜落失敗判定
+            if (player.y - player.h > height + 24) {
+                failStage('不小心掉出空域了！');
+                return;
+            }
+
+            // 繪製
+            drawBackground();
+            drawPlatforms();
+            drawItems();
+            drawHazards();
+            drawParticles();
+            drawPlayer();
+
+            animationId = requestAnimationFrame(loop);
+        }
+
+        /* =========================================================
+           7. 過關與失敗結算
+        ========================================================= */
+        function clearStage() {
+            gameState = 'clear';
+            cancelAnimationFrame(animationId);
+            playSound('clear');
+
+            elapsedSeconds = Math.max(1, Math.round((performance.now() - startTimeMs) / 1000));
+            const stars = hasShield ? 3 : 2;
+
+            if (currentStage.id < STAGES.length && currentStage.id + 1 > saveData.maxUnlocked) {
+                saveData.maxUnlocked = currentStage.id + 1;
+            }
+            const prevBest = saveData.stars[currentStage.id] || 0;
+            if (stars > prevBest) saveData.stars[currentStage.id] = stars;
+            writeSave(saveData);
+
+            const isLast = currentStage.id === STAGES.length;
+            document.getElementById('clear-subtitle').textContent = isLast ? 'ALL STAGES CLEAR' : 'STAGE CLEAR';
+            document.getElementById('clear-title').textContent = isLast ? '星之極境全制霸！' : `第 ${currentStage.id} 關過關！`;
+            document.getElementById('clear-height').textContent = currentStage.target;
+            document.getElementById('clear-time').textContent = elapsedSeconds;
+
+            const starsWrap = document.getElementById('clear-stars');
+            starsWrap.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const span = document.createElement('span');
+                span.textContent = i < stars ? '★' : '☆';
+                span.className = `star-pop ${i < stars ? 'text-amber-300 drop-shadow' : 'text-slate-600'}`;
+                span.style.animationDelay = `${i * 0.14}s`;
+                starsWrap.appendChild(span);
+            }
+
+            document.getElementById('next-stage-btn').textContent = isLast ? '返回選關' : `前往第 ${currentStage.id + 1} 關`;
+            clearScreen.classList.remove('hidden');
+        }
+
+        function failStage(reason) {
+            gameState = 'fail';
+            cancelAnimationFrame(animationId);
+            playSound('trap');
+
+            document.getElementById('fail-reason').textContent = reason;
+            document.getElementById('fail-height').textContent = currentHeightM;
+            document.getElementById('fail-target').textContent = currentStage.target;
+            failScreen.classList.remove('hidden');
+        }
+
+        function goHome() {
+            gameState = 'menu';
+            cancelAnimationFrame(animationId);
+            hudEl.classList.add('hidden');
+            pauseScreen.classList.add('hidden');
+            clearScreen.classList.add('hidden');
+            failScreen.classList.add('hidden');
+            renderStageSelect();
+            selectScreen.classList.remove('hidden');
+        }
+
+        /* =========================================================
+           8. 觸控、鍵盤與按鈕事件綁定
+        ========================================================= */
+        function getCanvasX(clientX) {
+            const rect = canvas.getBoundingClientRect();
+            return clientX - rect.left;
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (gameState !== 'playing') return;
+            initAudio();
+            pointerActive = true;
+            pointerTargetX = getCanvasX(e.clientX);
+        });
+        canvas.addEventListener('pointermove', (e) => {
+            if (gameState !== 'playing' || !pointerActive) return;
+            pointerTargetX = getCanvasX(e.clientX);
+        });
+        window.addEventListener('pointerup', () => {
+            pointerActive = false;
+            pointerTargetX = null;
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+        });
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+        });
+
+        document.getElementById('pause-btn').addEventListener('click', () => {
+            if (gameState !== 'playing') return;
+            gameState = 'paused';
+            pauseStartMs = performance.now();
+            cancelAnimationFrame(animationId);
+            pauseScreen.classList.remove('hidden');
+        });
+        document.getElementById('resume-btn').addEventListener('click', () => {
+            if (gameState !== 'paused') return;
+            startTimeMs += (performance.now() - pauseStartMs);
+            gameState = 'playing';
+            pauseScreen.classList.add('hidden');
+            animationId = requestAnimationFrame(loop);
+        });
+        document.getElementById('pause-restart-btn').addEventListener('click', () => startStage(currentStageIdx));
+        document.getElementById('pause-home-btn').addEventListener('click', goHome);
+        document.getElementById('home-btn').addEventListener('click', goHome);
+        document.getElementById('clear-home-btn').addEventListener('click', goHome);
+        document.getElementById('fail-home-btn').addEventListener('click', goHome);
+        document.getElementById('retry-btn').addEventListener('click', () => startStage(currentStageIdx));
+        document.getElementById('next-stage-btn').addEventListener('click', () => {
+            if (currentStageIdx < STAGES.length - 1) startStage(currentStageIdx + 1);
+            else goHome();
+        });
+
+        document.getElementById('sound-btn').addEventListener('click', () => {
+            initAudio();
+            soundEnabled = !soundEnabled;
+            soundOnIcon.classList.toggle('hidden', !soundEnabled);
+            soundOffIcon.classList.toggle('hidden', soundEnabled);
+        });
+
+        resizeCanvas();
+        renderStageSelect();
+    </script>
+</body>
+</html>

@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="魔物國遊戲大廳">
+    <title>魔物國遊戲大廳｜轉生史萊姆小遊戲合集</title>
+    <style>
+        /* =========================================================
+           1. 全域變數與基礎設定（深藍紫奇幻配色 + iPhone 安全區域）
+        ========================================================= */
+        :root {
+            --bg-1: #0b1224;
+            --bg-2: #162447;
+            --bg-3: #1b1f3b;
+            --cyan: #38bdf8;
+            --cyan-glow: rgba(56, 189, 248, 0.35);
+            --gold: #fbbf24;
+            --gold-dark: #b45309;
+            --gold-glow: rgba(251, 191, 36, 0.28);
+            --card-bg: rgba(22, 34, 68, 0.62);
+            --card-border: rgba(251, 191, 36, 0.42);
+            --text-main: #f8fafc;
+            --text-muted: #cbd5e1;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100dvh;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+            background: linear-gradient(155deg, var(--bg-1) 0%, var(--bg-2) 52%, var(--bg-3) 100%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            overflow-x: hidden;
+            overscroll-behavior-y: none;
+            touch-action: manipulation;
+        }
+
+        /* =========================================================
+           2. 動態魔法粒子背景
+        ========================================================= */
+        .magic-bg {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .magic-orb {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0;
+            animation: floatUp linear infinite;
+            will-change: transform, opacity;
+        }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(106dvh) scale(0.7);
+                opacity: 0;
+            }
+            18% {
+                opacity: 0.65;
+            }
+            82% {
+                opacity: 0.55;
+            }
+            100% {
+                transform: translateY(-12dvh) scale(1.2);
+                opacity: 0;
+            }
+        }
+
+        /* 淡淡的中央魔法光暈 */
+        .magic-halo {
+            position: fixed;
+            top: -120px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 520px;
+            height: 360px;
+            background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.2) 0%, rgba(251, 191, 36, 0.06) 45%, transparent 72%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* =========================================================
+           3. 主容器排版
+        ========================================================= */
+        .hub-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 1120px;
+            min-height: 100dvh;
+            margin: 0 auto;
+            padding: calc(18px + var(--safe-top)) calc(14px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(14px + var(--safe-left));
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        /* 頂部標題區 */
+        .hub-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 8px;
+            padding-top: 4px;
+        }
+
+        .emblem-wrap {
+            width: 78px;
+            height: 78px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, rgba(15, 23, 42, 0.5) 70%);
+            border: 2px solid rgba(251, 191, 36, 0.65);
+            box-shadow: 0 0 24px rgba(56, 189, 248, 0.35), 0 0 12px rgba(251, 191, 36, 0.2);
+            animation: gentleBob 3.2s ease-in-out infinite;
+        }
+
+        @keyframes gentleBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .hub-kicker {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.18em;
+            color: var(--cyan);
+            text-transform: uppercase;
+            margin: 0;
+        }
+
+        .hub-title {
+            margin: 0;
+            font-size: clamp(26px, 6vw, 34px);
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            background: linear-gradient(180deg, #fffbeb 0%, #fbbf24 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            filter: drop-shadow(0 3px 10px rgba(251, 191, 36, 0.28));
+        }
+
+        .hub-subtitle {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        /* =========================================================
+           4. 遊戲卡片網格（極窄1欄 / 手機平板2欄 / 電腦4欄）
+        ========================================================= */
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            flex: 1;
+            align-content: start;
+        }
+
+        @media (max-width: 350px) {
+            .games-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (min-width: 768px) {
+            .games-grid {
+                gap: 16px;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .games-grid {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 18px;
+            }
+        }
+
+        /* 單張玻璃擬態遊戲卡 */
+        .game-card {
+            position: relative;
+            background: var(--card-bg);
+            border: 1.5px solid var(--card-border);
+            border-radius: 22px;
+            padding: 14px 12px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 8px;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            overflow: hidden;
+        }
+
+        .game-card::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14), transparent 60%);
+            pointer-events: none;
+        }
+
+        .game-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--gold);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42), 0 0 18px var(--cyan-glow);
+        }
+
+        .game-card:active {
+            transform: scale(0.985);
+        }
+
+        .stage-badge {
+            font-size: 10px;
+            font-weight: 800;
+            color: #fef3c7;
+            background: rgba(251, 191, 36, 0.2);
+            border: 1px solid rgba(251, 191, 36, 0.55);
+            padding: 2px 9px;
+            border-radius: 999px;
+            letter-spacing: 0.04em;
+        }
+
+        .card-icon {
+            width: 78px;
+            height: 78px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+            margin: 2px 0;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 900;
+            color: #ffffff;
+            line-height: 1.25;
+        }
+
+        .card-desc {
+            margin: 0;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            line-height: 1.35;
+            min-height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-actions {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: auto;
+            padding-top: 4px;
+        }
+
+        /* 主按鈕：開始遊玩 */
+        .btn-play {
+            width: 100%;
+            border: 2px solid #fff8d6;
+            border-radius: 14px;
+            padding: 10px 12px;
+            font-size: 14px;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            color: #451a03;
+            background: linear-gradient(180deg, #fde68a 0%, #fbbf24 100%);
+            box-shadow: 0 4px 0 var(--gold-dark), 0 8px 16px var(--gold-glow);
+            cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.1s ease;
+        }
+
+        .btn-play:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 var(--gold-dark);
+        }
+
+        /* 次要連結：單獨開啟 */
+        .btn-direct {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #7dd3fc;
+            text-decoration: none;
+            padding: 4px 8px;
+            border-radius: 10px;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+
+        .btn-direct:hover,
+        .btn-direct:active {
+            background: rgba(56, 189, 248, 0.15);
+            color: #e0f2fe;
+        }
+
+        /* 頁尾提示 */
+        .hub-footer {
+            text-align: center;
+            font-size: 11.5px;
+            line-height: 1.5;
+            color: rgba(203, 213, 225, 0.85);
+            background: rgba(11, 18, 36, 0.55);
+            border: 1px solid rgba(56, 189, 248, 0.22);
+            border-radius: 14px;
+            padding: 10px 14px;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        /* =========================================================
+           5. 內嵌全螢幕遊戲播放器（iframe Overlay）
+        ========================================================= */
+        .player-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: #0b1224;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100dvh;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(18px);
+            transition: opacity 0.26s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .player-overlay.is-open {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+
+        .player-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) 8px calc(10px + var(--safe-left));
+            background: linear-gradient(180deg, #162447 0%, #0f172a 100%);
+            border-bottom: 2px solid rgba(251, 191, 36, 0.55);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+            flex-shrink: 0;
+        }
+
+        .toolbar-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            border: 1.5px solid rgba(251, 191, 36, 0.65);
+            background: rgba(30, 41, 59, 0.9);
+            color: #fef3c7;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 7px 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: transform 0.1s ease, background 0.15s ease;
+        }
+
+        .toolbar-btn:active {
+            transform: scale(0.95);
+            background: rgba(56, 189, 248, 0.22);
+        }
+
+        .toolbar-btn.back {
+            background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
+            border-color: #7dd3fc;
+            color: #ffffff;
+        }
+
+        .toolbar-title {
+            flex: 1;
+            min-width: 0;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 900;
+            color: #fde68a;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin: 0;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .player-frame {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #0b1224;
+            padding-bottom: var(--safe-bottom);
+        }
+
+        /* 隱藏捲動條（當播放器開啟時） */
+        body.no-scroll {
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 背景光暈與動態魔法粒子 -->
+    <div class="magic-halo"></div>
+    <div class="magic-bg" id="magic-bg" aria-hidden="true"></div>
+
+    <!-- 主大廳介面 -->
+    <div class="hub-container">
+        <!-- 頂部 Emblem 與標題 -->
+        <header class="hub-header">
+            <div class="emblem-wrap" aria-hidden="true">
+                <!-- 純 SVG 利姆路史萊姆徽章 -->
+                <svg viewBox="0 0 100 100" width="60" height="60">
+                    <defs>
+                        <radialGradient id="rimuruEmblemGrad" cx="35%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="#e0f7ff"/>
+                            <stop offset="50%" stop-color="#38bdf8"/>
+                            <stop offset="100%" stop-color="#0284c7"/>
+                        </radialGradient>
+                    </defs>
+                    <!-- 頂部小金冠 -->
+                    <path d="M36,24 L32,12 L43,18 L50,9 L57,18 L68,12 L64,24 Z" fill="#fbbf24" stroke="#92400e" stroke-width="2" stroke-linejoin="round"/>
+                    <!-- 史萊姆果凍身體 -->
+                    <path d="M12,73 C10,41 28,23 50,23 C72,23 90,41 88,73 C86,87 70,92 50,92 C30,92 14,87 12,73 Z" fill="url(#rimuruEmblemGrad)" stroke="#0369a1" stroke-width="3"/>
+                    <!-- 水潤反光 -->
+                    <ellipse cx="36" cy="39" rx="11" ry="5.5" transform="rotate(-22 36 39)" fill="#ffffff" opacity="0.82"/>
+                    <circle cx="24" cy="50" r="3" fill="#ffffff" opacity="0.65"/>
+                    <!-- 招牌笑眼 -->
+                    <path d="M31,59 Q37,53 43,59" fill="none" stroke="#0f172a" stroke-width="3.6" stroke-linecap="round"/>
+                    <path d="M57,59 Q63,53 69,59" fill="none" stroke="#0f172a" stroke-width="3.6" stroke-linecap="round"/>
+                    <!-- 腮紅與小嘴 -->
+                    <ellipse cx="26" cy="65" rx="5.2" ry="3" fill="#f472b6" opacity="0.65"/>
+                    <ellipse cx="74" cy="65" rx="5.2" ry="3" fill="#f472b6" opacity="0.65"/>
+                    <path d="M46,67 Q50,71 54,67" fill="none" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <p class="hub-kicker">朱拉・坦派斯特聯邦國</p>
+            <h1 class="hub-title">魔物國遊戲大廳</h1>
+            <p class="hub-subtitle">選擇一款小遊戲開始挑戰！</p>
+        </header>
+
+        <!-- 遊戲卡片清單 -->
+        <main class="games-grid">
+            <!-- 1. 魔物國打地鼠 -->
+            <article class="game-card">
+                <span class="stage-badge">第1～5關</span>
+                <div class="card-icon" aria-hidden="true">
+                    <!-- 純 SVG 史萊姆鑽出洞口圖示 -->
+                    <svg viewBox="0 0 100 100" width="76" height="76">
+                        <defs>
+                            <radialGradient id="whacSlime" cx="35%" cy="30%" r="70%">
+                                <stop offset="0%" stop-color="#e0f7ff"/>
+                                <stop offset="55%" stop-color="#38bdf8"/>
+                                <stop offset="100%" stop-color="#0284c7"/>
+                            </radialGradient>
+                        </defs>
+                        <!-- 後方土洞 -->
+                        <ellipse cx="50" cy="76" rx="38" ry="13" fill="#29170b" stroke="#6b4423" stroke-width="3"/>
+                        <!-- 鑽出來的史萊姆 -->
+                        <path d="M22,68 C20,40 34,26 50,26 C66,26 80,40 78,68 C74,74 62,76 50,76 C38,76 26,74 22,68 Z" fill="url(#whacSlime)" stroke="#0369a1" stroke-width="2.5"/>
+                        <ellipse cx="38" cy="39" rx="8" ry="4" transform="rotate(-22 38 39)" fill="#ffffff" opacity="0.8"/>
+                        <path d="M36,54 Q40,49 44,54" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                        <path d="M56,54 Q60,49 64,54" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                        <path d="M47,61 Q50,64 53,61" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+                        <!-- 前方草緣 -->
+                        <path d="M10,80 Q22,67 34,79 Q50,66 66,79 Q78,67 90,80 L90,88 Q50,94 10,88 Z" fill="#22c55e" stroke="#15803d" stroke-width="2"/>
+                        <!-- 右上角閃電/點擊星芒 -->
+                        <path d="M80,18 L82,25 L89,27 L82,29 L80,36 L78,29 L71,27 L78,25 Z" fill="#fbbf24"/>
+                    </svg>
+                </div>
+                <h2 class="card-title">魔物國打地鼠</h2>
+                <p class="card-desc">快狠準敲擊利姆路，閃避紫苑黑暗料理！</p>
+                <div class="card-actions">
+                    <button type="button" class="btn-play" data-src="slime_whac_stages.html" data-title="魔物國打地鼠（闖關版）">開始遊玩</button>
+                    <a class="btn-direct" href="slime_whac_stages.html" target="_self">↗ 單獨開啟</a>
+                </div>
+            </article>
+
+            <!-- 2. 天空大冒險 -->
+            <article class="game-card">
+                <span class="stage-badge">第1～5關</span>
+                <div class="card-icon" aria-hidden="true">
+                    <!-- 純 SVG 帶翅膀跳躍史萊姆與雲朵 -->
+                    <svg viewBox="0 0 100 100" width="76" height="76">
+                        <defs>
+                            <radialGradient id="jumpSlime" cx="35%" cy="30%" r="70%">
+                                <stop offset="0%" stop-color="#e0f7ff"/>
+                                <stop offset="55%" stop-color="#38bdf8"/>
+                                <stop offset="100%" stop-color="#0284c7"/>
+                            </radialGradient>
+                        </defs>
+                        <!-- 左右翅膀 -->
+                        <path d="M27,46 Q8,32 10,54 Q18,56 26,52 Z" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
+                        <path d="M73,46 Q92,32 90,54 Q82,56 74,52 Z" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
+                        <!-- 跳躍史萊姆 -->
+                        <path d="M25,52 C23,30 35,18 50,18 C65,18 77,30 75,52 C74,62 63,65 50,65 C37,65 26,62 25,52 Z" fill="url(#jumpSlime)" stroke="#0369a1" stroke-width="2.5"/>
+                        <ellipse cx="39" cy="30" rx="7" ry="3.5" transform="rotate(-20 39 30)" fill="#ffffff" opacity="0.8"/>
+                        <circle cx="41" cy="43" r="3" fill="#0f172a"/>
+                        <circle cx="59" cy="43" r="3" fill="#0f172a"/>
+                        <path d="M46,50 Q50,54 54,50" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+                        <!-- 下方魔法雲朵平台 -->
+                        <path d="M18,84 C12,84 12,73 22,73 C25,65 40,65 44,72 C52,65 68,66 71,73 C82,73 84,84 76,84 Z" fill="#f0f9ff" stroke="#38bdf8" stroke-width="2.5"/>
+                        <!-- 上升閃亮星 -->
+                        <path d="M22,22 L23.8,26 L28,27.5 L23.8,29 L22,33 L20.2,29 L16,27.5 L20.2,26 Z" fill="#fbbf24"/>
+                    </svg>
+                </div>
+                <h2 class="card-title">天空大冒險</h2>
+                <p class="card-desc">左右滑動跳躍雲端，衝破星之極境！</p>
+                <div class="card-actions">
+                    <button type="button" class="btn-play" data-src="slime_jump_stages.html" data-title="天空大冒險（闖關版）">開始遊玩</button>
+                    <a class="btn-direct" href="slime_jump_stages.html" target="_self">↗ 單獨開啟</a>
+                </div>
+            </article>
+
+            <!-- 3. 魔物國進化合成 -->
+            <article class="game-card">
+                <span class="stage-badge">第1～5關</span>
+                <div class="card-icon" aria-hidden="true">
+                    <!-- 純 SVG 進化發光魔素球體 -->
+                    <svg viewBox="0 0 100 100" width="76" height="76">
+                        <!-- 外圈金色光暈 -->
+                        <circle cx="54" cy="56" r="34" fill="rgba(251,191,36,0.18)"/>
+                        <!-- 左上小草球 -->
+                        <circle cx="27" cy="34" r="14" fill="#4ade80" stroke="#15803d" stroke-width="2.5"/>
+                        <circle cx="22" cy="30" r="3.5" fill="#dcfce7" opacity="0.9"/>
+                        <!-- 右上史萊姆球 -->
+                        <circle cx="67" cy="24" r="16" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/>
+                        <circle cx="61" cy="18" r="4" fill="#e0f2fe" opacity="0.9"/>
+                        <!-- 中下魔王核心大球 -->
+                        <circle cx="54" cy="61" r="26" fill="#2563eb" stroke="#fbbf24" stroke-width="3"/>
+                        <ellipse cx="44" cy="49" rx="7.5" ry="4" transform="rotate(-25 44 49)" fill="#bae6fd" opacity="0.85"/>
+                        <circle cx="46" cy="61" r="3" fill="#fef08a"/>
+                        <circle cx="62" cy="61" r="3" fill="#fef08a"/>
+                        <path d="M50,69 Q54,73 58,69" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+                        <!-- 合成星芒 -->
+                        <path d="M22,74 L24,80 L30,82 L24,84 L22,90 L20,84 L14,82 L20,80 Z" fill="#fbbf24"/>
+                    </svg>
+                </div>
+                <h2 class="card-title">魔物國進化合成</h2>
+                <p class="card-desc">掉落合併角色球體，震碎魔封石完成目標！</p>
+                <div class="card-actions">
+                    <button type="button" class="btn-play" data-src="slime_suika_stages.html" data-title="魔物國進化合成（闖關版）">開始遊玩</button>
+                    <a class="btn-direct" href="slime_suika_stages.html" target="_self">↗ 單獨開啟</a>
+                </div>
+            </article>
+
+            <!-- 4. 魔物國記憶翻牌 -->
+            <article class="game-card">
+                <span class="stage-badge">第1～5關</span>
+                <div class="card-icon" aria-hidden="true">
+                    <!-- 純 SVG 魔法陣記憶卡牌 -->
+                    <svg viewBox="0 0 100 100" width="76" height="76">
+                        <!-- 左側斜放卡（背面魔法陣） -->
+                        <g transform="rotate(-12 36 52)">
+                            <rect x="16" y="20" width="40" height="58" rx="8" fill="#1e1b4b" stroke="#fbbf24" stroke-width="3"/>
+                            <circle cx="36" cy="49" r="12" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="3 2"/>
+                            <polygon points="36,39 45,55 27,55" fill="none" stroke="#fbbf24" stroke-width="1.5"/>
+                        </g>
+                        <!-- 右側正卡（正面史萊姆） -->
+                        <g transform="rotate(10 62 50)">
+                            <rect x="42" y="18" width="42" height="60" rx="8" fill="#f0f9ff" stroke="#38bdf8" stroke-width="3"/>
+                            <path d="M51,55 C50,41 56,35 63,35 C70,35 76,41 75,55 C74,61 69,63 63,63 C57,63 52,61 51,55 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+                            <circle cx="59" cy="49" r="2" fill="#0f172a"/>
+                            <circle cx="67" cy="49" r="2" fill="#0f172a"/>
+                            <path d="M60,54 Q63,56.5 66,54" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+                        </g>
+                        <!-- 亮點 -->
+                        <path d="M84,18 L85.5,23 L90.5,24.5 L85.5,26 L84,31 L82.5,26 L77.5,24.5 L82.5,23 Z" fill="#fbbf24"/>
+                    </svg>
+                </div>
+                <h2 class="card-title">魔物國記憶翻牌</h2>
+                <p class="card-desc">翻開成對魔法卡片，限時挑戰全角色配對！</p>
+                <div class="card-actions">
+                    <button type="button" class="btn-play" data-src="slime_memory.html" data-title="魔物國記憶翻牌（闖關版）">開始遊玩</button>
+                    <a class="btn-direct" href="slime_memory.html" target="_self">↗ 單獨開啟</a>
+                </div>
+            </article>
+        </main>
+
+        <!-- 頁尾說明 -->
+        <footer class="hub-footer">
+            提示：將 <strong>index.html</strong> 與 4 款遊戲檔案放在同一資料夾即可離線或上傳 GitHub Pages 遊玩。
+        </footer>
+    </div>
+
+    <!-- 內嵌全螢幕遊戲播放器（Overlay + iframe） -->
+    <section class="player-overlay" id="player-overlay" aria-hidden="true">
+        <div class="player-toolbar">
+            <button type="button" class="toolbar-btn back" id="btn-back" aria-label="返回大廳">← 返回大廳</button>
+            <h2 class="toolbar-title" id="player-title">遊戲載入中...</h2>
+            <div class="toolbar-actions">
+                <button type="button" class="toolbar-btn" id="btn-reload" aria-label="重新開始" title="重新開始">↻ 重新開始</button>
+                <a class="toolbar-btn" id="btn-fullscreen" href="#" target="_self" aria-label="全螢幕開啟" title="直接開啟此遊戲檔案">↗ 全螢幕</a>
+            </div>
+        </div>
+        <iframe class="player-frame" id="player-frame" title="魔物國遊戲視窗" allow="autoplay; fullscreen"></iframe>
+    </section>
+
+    <script>
+        /* =========================================================
+           1. 生成背景飄浮魔法粒子
+        ========================================================= */
+        (function initMagicParticles() {
+            const layer = document.getElementById('magic-bg');
+            if (!layer) return;
+            const colors = ['#38bdf8', '#fbbf24', '#7dd3fc', '#a78bfa'];
+            const count = 18;
+
+            for (let i = 0; i < count; i++) {
+                const orb = document.createElement('div');
+                orb.className = 'magic-orb';
+                const size = 4 + Math.random() * 10;
+                const color = colors[i % colors.length];
+                orb.style.width = size + 'px';
+                orb.style.height = size + 'px';
+                orb.style.left = (Math.random() * 100) + '%';
+                orb.style.background = color;
+                orb.style.boxShadow = '0 0 ' + (size * 2) + 'px ' + color;
+                orb.style.animationDuration = (10 + Math.random() * 14) + 's';
+                orb.style.animationDelay = (-Math.random() * 18) + 's';
+                layer.appendChild(orb);
+            }
+        })();
+
+        /* =========================================================
+           2. 內嵌播放器控制邏輯
+        ========================================================= */
+        const overlay = document.getElementById('player-overlay');
+        const frame = document.getElementById('player-frame');
+        const titleEl = document.getElementById('player-title');
+        const btnBack = document.getElementById('btn-back');
+        const btnReload = document.getElementById('btn-reload');
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+
+        let currentSrc = '';
+
+        function openGame(src, title) {
+            currentSrc = src;
+            titleEl.textContent = title;
+            btnFullscreen.setAttribute('href', src);
+            frame.src = src;
+            overlay.classList.add('is-open');
+            overlay.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('no-scroll');
+        }
+
+        function closeGame() {
+            overlay.classList.remove('is-open');
+            overlay.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('no-scroll');
+            // 清除 iframe src 以立即停止遊戲背景音效與迴圈
+            setTimeout(() => {
+                if (!overlay.classList.contains('is-open')) {
+                    frame.src = 'about:blank';
+                    currentSrc = '';
+                }
+            }, 220);
+        }
+
+        function reloadGame() {
+            if (!currentSrc) return;
+            frame.src = currentSrc;
+        }
+
+        // 綁定每張卡片的「開始遊玩」按鈕
+        document.querySelectorAll('.btn-play').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const src = btn.getAttribute('data-src');
+                const title = btn.getAttribute('data-title');
+                openGame(src, title);
+            });
+        });
+
+        btnBack.addEventListener('click', closeGame);
+        btnReload.addEventListener('click', reloadGame);
+    </script>
+</body>
+</html>
