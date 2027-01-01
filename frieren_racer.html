@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="魔法馬車大狂奔">
+    <title>葬送的芙莉蓮：魔法馬車大狂奔</title>
+    <style>
+        /* =========================================================
+           1. 全域變數與夢幻奇幻配色（蒼月草藍、暖金、晨昏紫）
+        ========================================================= */
+        :root {
+            --gold: #f6c453;
+            --gold-deep: #b47b14;
+            --cyan: #67e8f9;
+            --cyan-deep: #0284c7;
+            --night: #0f172a;
+            --ink: #f8fafc;
+            --muted: #cbd5e1;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            touch-action: none;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+            background: linear-gradient(160deg, #0b132b 0%, #1c2541 55%, #0f172a 100%);
+            color: var(--ink);
+        }
+
+        /* 遊戲主外殼（手機滿版，電腦置中直式比例） */
+        #game-shell {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+            max-width: 480px;
+            margin: 0 auto;
+            overflow: hidden;
+            box-shadow: 0 0 42px rgba(0, 0, 0, 0.65);
+            background: #1c2541;
+        }
+
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* 奇幻金邊毛玻璃卡片 */
+        .rpg-card {
+            background: linear-gradient(180deg, rgba(20, 30, 56, 0.94) 0%, rgba(11, 18, 36, 0.96) 100%);
+            border: 2px solid var(--gold);
+            border-radius: 24px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 248, 204, 0.28);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        /* 輕量 HUD 膠囊 */
+        .hud-pill {
+            background: rgba(11, 18, 36, 0.78);
+            border: 1.5px solid rgba(246, 196, 83, 0.72);
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+
+        /* =========================================================
+           2. 頂部 HUD 狀態列
+        ========================================================= */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 10;
+            padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) 0 calc(12px + var(--safe-left));
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            pointer-events: none;
+        }
+
+        #hud.hidden {
+            display: none !important;
+        }
+
+        .hud-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .hud-main-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 12px;
+            min-width: 0;
+            flex: 1;
+            pointer-events: auto;
+        }
+
+        .hud-col {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+            min-width: 0;
+        }
+
+        .hud-kicker {
+            font-size: 10px;
+            font-weight: 900;
+            color: var(--gold);
+            letter-spacing: 0.04em;
+        }
+
+        .hud-stage-name {
+            font-size: 14px;
+            font-weight: 900;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .hud-divider {
+            width: 1.5px;
+            height: 24px;
+            background: rgba(246, 196, 83, 0.4);
+            border-radius: 99px;
+            flex-shrink: 0;
+        }
+
+        .hud-hearts {
+            font-size: 15px;
+            letter-spacing: 1px;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+
+        .hud-score {
+            font-size: 14px;
+            font-weight: 900;
+            color: var(--cyan);
+            font-variant-numeric: tabular-nums;
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+
+        .hud-actions {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            pointer-events: auto;
+            flex-shrink: 0;
+        }
+
+        .hud-btn {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1.5px solid rgba(246, 196, 83, 0.72);
+            color: #fef3c7;
+            border-radius: 12px;
+            height: 32px;
+            min-width: 32px;
+            padding: 0 8px;
+            font-size: 11px;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .hud-btn:active {
+            transform: scale(0.94);
+        }
+
+        /* 進度條 / 無盡模式狀態列 */
+        .progress-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 12px;
+            border-radius: 999px;
+        }
+
+        .progress-pill.hidden {
+            display: none !important;
+        }
+
+        .progress-text {
+            font-size: 11px;
+            font-weight: 900;
+            color: #bae6fd;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .progress-track {
+            flex: 1;
+            height: 8px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #38bdf8 0%, #a5f3fc 50%, #fde047 100%);
+            border-radius: 999px;
+            transition: width 0.08s linear;
+        }
+
+        .inf-lv-badge {
+            font-size: 10px;
+            font-weight: 900;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #0284c7 0%, #b47b14 100%);
+            color: #fef9c3;
+            border: 1px solid #fde047;
+        }
+
+        /* =========================================================
+           3. 底部左右輔助觸控鈕
+        ========================================================= */
+        #touch-controls {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 10;
+            padding: 0 calc(16px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(16px + var(--safe-left));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+
+        #touch-controls.hidden {
+            display: none !important;
+        }
+
+        .lane-btn {
+            width: 68px;
+            height: 54px;
+            border-radius: 18px;
+            border: 1.5px solid rgba(224, 242, 254, 0.42);
+            background: rgba(15, 23, 42, 0.36);
+            color: rgba(248, 250, 252, 0.88);
+            font-size: 22px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            pointer-events: auto;
+            cursor: pointer;
+            transition: transform 0.08s, background 0.08s;
+        }
+
+        .lane-btn:active {
+            background: rgba(103, 232, 249, 0.35);
+            border-color: var(--gold);
+            transform: scale(0.94);
+        }
+
+        /* =========================================================
+           4. 彈窗與選關畫面
+        ========================================================= */
+        .modal-backdrop {
+            position: absolute;
+            inset: 0;
+            z-index: 25;
+            background: rgba(9, 14, 29, 0.68);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: calc(14px + var(--safe-top)) calc(14px + var(--safe-right)) calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+        }
+
+        .modal-backdrop.hidden {
+            display: none !important;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 380px;
+            max-height: 92dvh;
+            padding: 18px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 11px;
+            overflow-y: auto;
+        }
+
+        .hero-badge {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(103, 232, 249, 0.25) 0%, rgba(15, 23, 42, 0.65) 75%);
+            border: 2px solid rgba(246, 196, 83, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 22px rgba(103, 232, 249, 0.3);
+            animation: floatBob 2.8s ease-in-out infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes floatBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .kicker {
+            margin: 0;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.16em;
+            color: var(--cyan);
+        }
+
+        .main-title {
+            margin: 2px 0 0;
+            font-size: 22px;
+            font-weight: 900;
+            color: #fef08a;
+            line-height: 1.25;
+        }
+
+        .main-title span {
+            color: #ffffff;
+            font-size: 17px;
+        }
+
+        .stage-list {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .stage-btn {
+            width: 100%;
+            border-radius: 15px;
+            padding: 9px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-align: left;
+            border: 2px solid rgba(246, 196, 83, 0.85);
+            background: rgba(15, 23, 42, 0.84);
+            color: #f8fafc;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .stage-btn:active {
+            transform: scale(0.98);
+        }
+
+        .stage-btn.locked {
+            border-color: rgba(100, 116, 139, 0.5);
+            background: rgba(15, 23, 42, 0.45);
+            opacity: 0.62;
+            cursor: not-allowed;
+        }
+
+        .stage-top {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stage-tag {
+            font-size: 10px;
+            font-weight: 900;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: var(--gold);
+            color: #451a03;
+        }
+
+        .stage-btn.locked .stage-tag {
+            background: #475569;
+            color: #cbd5e1;
+        }
+
+        .stage-name {
+            font-size: 14px;
+            font-weight: 900;
+        }
+
+        .stage-meta {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .stage-stars {
+            font-size: 14px;
+            font-weight: 900;
+            color: #fde047;
+            margin-left: 8px;
+            flex-shrink: 0;
+        }
+
+        /* ∞ 無盡旅程模式按鈕 */
+        .infinite-btn {
+            width: 100%;
+            border-radius: 16px;
+            padding: 11px 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            transition: transform 0.1s;
+        }
+
+        .infinite-btn.unlocked {
+            background: linear-gradient(135deg, #0c4a6e 0%, #1d4ed8 50%, #92400e 100%);
+            border: 2.5px solid #fde047;
+            color: #fef9c3;
+            cursor: pointer;
+            box-shadow: 0 0 16px rgba(103, 232, 249, 0.72), 0 0 26px rgba(246, 196, 83, 0.48), 0 4px 0 #082f49;
+            animation: infPulse 1.8s ease-in-out infinite alternate;
+        }
+
+        .infinite-btn.unlocked:active {
+            transform: scale(0.98);
+        }
+
+        @keyframes infPulse {
+            from { box-shadow: 0 0 12px rgba(103, 232, 249, 0.55), 0 0 18px rgba(246, 196, 83, 0.35), 0 4px 0 #082f49; }
+            to { box-shadow: 0 0 22px rgba(165, 243, 252, 0.95), 0 0 34px rgba(253, 224, 71, 0.78), 0 4px 0 #082f49; }
+        }
+
+        .infinite-btn.locked {
+            background: rgba(15, 23, 42, 0.58);
+            border: 2px dashed rgba(148, 163, 184, 0.6);
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .inf-title { font-size: 14px; font-weight: 900; }
+        .inf-sub { font-size: 10px; font-weight: 700; opacity: 0.92; }
+
+        .legend-row {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.65);
+            border: 1px solid rgba(103, 232, 249, 0.25);
+            border-radius: 13px;
+            padding: 6px 10px;
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #e2e8f0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px 10px;
+        }
+
+        /* 按鈕 */
+        .btn-gold {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 15px;
+            background: linear-gradient(180deg, #ffe588 0%, #eab308 100%);
+            border: 2.5px solid #fffbeb;
+            color: #451a03;
+            font-size: 16px;
+            font-weight: 900;
+            box-shadow: 0 4px 0 var(--gold-deep);
+            cursor: pointer;
+        }
+
+        .btn-gold:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 var(--gold-deep);
+        }
+
+        .btn-sec {
+            width: 100%;
+            padding: 9px 12px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, #475569 0%, #1e293b 100%);
+            border: 2px solid #94a3b8;
+            color: #f8fafc;
+            font-size: 13px;
+            font-weight: 800;
+            box-shadow: 0 3px 0 #0f172a;
+            cursor: pointer;
+        }
+
+        .btn-sec:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #0f172a;
+        }
+
+        .stars-row {
+            display: flex;
+            gap: 8px;
+            font-size: 38px;
+            line-height: 1;
+        }
+
+        .star-pop {
+            animation: starBounce 0.48s cubic-bezier(0.22, 1.5, 0.36, 1) both;
+        }
+
+        @keyframes starBounce {
+            0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .result-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .result-cell {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            border-radius: 12px;
+            padding: 8px 6px;
+        }
+
+        .result-label { font-size: 10px; font-weight: 700; color: #94a3b8; }
+        .result-val { font-size: 20px; font-weight: 900; color: var(--cyan); font-variant-numeric: tabular-nums; }
+    </style>
+</head>
+<body>
+
+    <div id="game-shell">
+        <!-- 遊戲主畫布 -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- 頂部 HUD -->
+        <header id="hud" class="hidden">
+            <div class="hud-row">
+                <div class="hud-pill hud-main-pill">
+                    <div class="hud-col">
+                        <span id="hud-stage-kicker" class="hud-kicker">第 1 關</span>
+                        <span id="hud-stage-name" class="hud-stage-name">王都啟程</span>
+                    </div>
+                    <div class="hud-divider"></div>
+                    <span id="hud-hearts" class="hud-hearts">❤️❤️❤️</span>
+                    <span id="hud-score" class="hud-score">0</span>
+                </div>
+
+                <div class="hud-actions">
+                    <button id="pause-btn" class="hud-btn" type="button">暫停</button>
+                    <button id="home-btn" class="hud-btn" type="button">選關</button>
+                    <button id="sound-btn" class="hud-btn" type="button" aria-label="切換音效">🔊</button>
+                </div>
+            </div>
+
+            <!-- 闖關距離進度條 -->
+            <div id="stage-progress-bar" class="hud-pill progress-pill">
+                <span class="progress-text"><span id="hud-dist">0</span>m</span>
+                <div class="progress-track"><div id="hud-fill" class="progress-fill"></div></div>
+                <span class="progress-text" style="color:#fde047;"><span id="hud-target">600</span>m</span>
+            </div>
+
+            <!-- 無盡旅程模式資訊列 -->
+            <div id="infinite-hud-bar" class="hud-pill progress-pill hidden" style="justify-content:space-between;">
+                <span class="progress-text">距離：<strong id="inf-dist" style="color:#fff;">0</strong>m</span>
+                <span id="inf-lv-badge" class="inf-lv-badge">LV.1</span>
+                <span class="progress-text" style="color:#fde047;">最佳：<strong id="inf-best">0</strong>m</span>
+            </div>
+        </header>
+
+        <!-- 底部左右輔助觸控鈕 -->
+        <div id="touch-controls" class="hidden">
+            <button id="btn-left" class="lane-btn" type="button" aria-label="左移車道">◀</button>
+            <button id="btn-right" class="lane-btn" type="button" aria-label="右移車道">▶</button>
+        </div>
+
+        <!-- 選關首頁 -->
+        <div id="select-modal" class="modal-backdrop">
+            <div class="rpg-card modal-card">
+                <div class="hero-badge" aria-hidden="true">
+                    <!-- 純 SVG 芙莉蓮法杖與雙馬尾剪影徽章 -->
+                    <svg viewBox="0 0 80 80" width="54" height="54">
+                        <circle cx="40" cy="40" r="32" fill="none" stroke="#67e8f9" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.7"/>
+                        <path d="M22,42 Q12,50 16,62" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/>
+                        <path d="M58,42 Q68,50 64,62" fill="none" stroke="#e2e8f0" stroke-width="5" stroke-linecap="round"/>
+                        <circle cx="40" cy="36" r="14" fill="#ffe4d6" stroke="#94a3b8" stroke-width="1.8"/>
+                        <path d="M25,35 C27,20 53,20 55,35 C50,27 30,27 25,35 Z" fill="#f1f5f9"/>
+                        <circle cx="35" cy="38" r="2.1" fill="#0f766e"/>
+                        <circle cx="45" cy="38" r="2.1" fill="#0f766e"/>
+                        <path d="M37,43 Q40,45 43,43" fill="none" stroke="#7c2d12" stroke-width="1.5" stroke-linecap="round"/>
+                        <path d="M24,64 L56,64 L50,50 L30,50 Z" fill="#f8fafc" stroke="#f6c453" stroke-width="2"/>
+                        <line x1="60" y1="68" x2="60" y2="20" stroke="#92400e" stroke-width="3" stroke-linecap="round"/>
+                        <circle cx="60" cy="18" r="6" fill="#dc2626" stroke="#f6c453" stroke-width="2"/>
+                    </svg>
+                </div>
+
+                <div>
+                    <p class="kicker">葬送的芙莉蓮</p>
+                    <h1 class="main-title">魔法馬車大狂奔<br><span>前往恩德的旅程</span></h1>
+                </div>
+
+                <div id="stage-list" class="stage-list"></div>
+
+                <!-- ∞ 無盡旅程模式按鈕（破完第 5 關解鎖） -->
+                <button id="infinite-btn" class="infinite-btn locked" type="button">
+                    <span id="inf-btn-title" class="inf-title">🔒 ∞ 無盡旅程模式</span>
+                    <span id="inf-btn-sub" class="inf-sub">破完第 5 關解鎖</span>
+                </button>
+
+                <div class="legend-row">
+                    <span>📖 魔法書 +50</span>
+                    <span>🪙 金幣 +20</span>
+                    <span>🛡️ 防禦魔法</span>
+                    <span>左右滑動 / 點擊切換車道</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 暫停彈窗 -->
+        <div id="pause-modal" class="modal-backdrop hidden">
+            <div class="rpg-card modal-card" style="max-width:300px;">
+                <h2 style="margin:0;font-size:22px;font-weight:900;color:#fef08a;">旅程暫停</h2>
+                <button id="resume-btn" class="btn-gold" type="button">繼續前行</button>
+                <button id="pause-retry-btn" class="btn-sec" type="button">重新開始</button>
+                <button id="pause-home-btn" class="btn-sec" type="button">返回選關</button>
+            </div>
+        </div>
+
+        <!-- 過關彈窗 -->
+        <div id="clear-modal" class="modal-backdrop hidden">
+            <div class="rpg-card modal-card" style="max-width:320px;">
+                <div>
+                    <p id="clear-subtitle" class="kicker" style="color:#6ee7b7;">STAGE CLEAR</p>
+                    <h2 id="clear-title" style="margin:4px 0 0;font-size:22px;font-weight:900;color:#fef08a;">第 1 關過關！</h2>
+                </div>
+                <div id="clear-stars" class="stars-row"></div>
+                <div class="result-grid">
+                    <div class="result-cell">
+                        <div class="result-label">本關分數</div>
+                        <div id="clear-score" class="result-val">0</div>
+                    </div>
+                    <div class="result-cell">
+                        <div class="result-label">剩餘愛心</div>
+                        <div id="clear-hearts" class="result-val" style="color:#fb7185;">3</div>
+                    </div>
+                </div>
+                <div id="unlock-inf-banner" style="display:none;width:100%;padding:8px;border-radius:12px;background:rgba(14,116,144,0.45);border:1.5px solid #fde047;color:#fef08a;font-size:12px;font-weight:900;">
+                    🎉 已解鎖「∞ 無盡旅程模式」！
+                </div>
+                <button id="next-stage-btn" class="btn-gold" type="button">下一關</button>
+                <button id="clear-home-btn" class="btn-sec" type="button">返回選關</button>
+            </div>
+        </div>
+
+        <!-- 失敗 / 無盡結算彈窗 -->
+        <div id="fail-modal" class="modal-backdrop hidden">
+            <div class="rpg-card modal-card" style="max-width:320px;">
+                <div id="fail-emoji" style="font-size:44px;line-height:1;">📦</div>
+                <div>
+                    <p id="fail-subtitle" style="margin:0;font-size:12px;font-weight:900;color:#fb7185;">被寶箱怪咬住了！</p>
+                    <h2 id="fail-title" style="margin:4px 0 0;font-size:22px;font-weight:900;color:#fff;">旅程中斷</h2>
+                </div>
+                <div class="result-grid">
+                    <div class="result-cell">
+                        <div id="fail-label1" class="result-label">前進距離</div>
+                        <div id="fail-val1" class="result-val">0m</div>
+                    </div>
+                    <div class="result-cell">
+                        <div id="fail-label2" class="result-label">本次分數</div>
+                        <div id="fail-val2" class="result-val" style="color:#fde047;">0</div>
+                    </div>
+                </div>
+                <div id="fail-best-wrap" style="display:none;font-size:12px;font-weight:800;color:#fde047;">
+                    無盡最佳：<span id="fail-best-dist">0</span>m / <span id="fail-best-score">0</span> 分
+                </div>
+                <button id="retry-btn" class="btn-gold" type="button">再試一次</button>
+                <button id="fail-home-btn" class="btn-sec" type="button">返回選關</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. 5 大關卡設定與 localStorage 存檔
+        ========================================================= */
+        const STAGES = [
+            {
+                id: 1, name: '王都啟程', targetDist: 600,
+                speed: 310, spawnInterval: 1.05, mimicRate: 0.28,
+                skyTop: '#312e81', skyBot: '#f59e0b', grassA: '#3f7d4c', grassB: '#356b40',
+                isSnow: false, desc: '目標 600m・暮光大道・溫和啟程'
+            },
+            {
+                id: 2, name: '蒼月草平原', targetDist: 900,
+                speed: 365, spawnInterval: 0.90, mimicRate: 0.34,
+                skyTop: '#1e3a8a', skyBot: '#60a5fa', grassA: '#2f855a', grassB: '#276749',
+                isSnow: false, desc: '目標 900m・蒼月花海・速度提升'
+            },
+            {
+                id: 3, name: '魔法森林道', targetDist: 1200,
+                speed: 415, spawnInterval: 0.80, mimicRate: 0.48,
+                skyTop: '#134e4a', skyBot: '#34d399', grassA: '#1f5f3c', grassB: '#184b2f',
+                isSnow: false, desc: '目標 1200m・小心大量寶箱怪'
+            },
+            {
+                id: 4, name: '北方雪山路', targetDist: 1500,
+                speed: 470, spawnInterval: 0.72, mimicRate: 0.44,
+                skyTop: '#0f172a', skyBot: '#94a3b8', grassA: '#dbeafe', grassB: '#bfdbfe',
+                isSnow: true, desc: '目標 1500m・風雪極寒・高速閃避'
+            },
+            {
+                id: 5, name: '恩德終點線', targetDist: 1800,
+                speed: 525, spawnInterval: 0.64, mimicRate: 0.50,
+                skyTop: '#4c1d95', skyBot: '#f472b6', grassA: '#334155', grassB: '#1e293b',
+                isSnow: false, desc: '目標 1800m・破關解鎖 ∞ 無盡旅程'
+            }
+        ];
+
+        const STARS_KEY = 'frieren_racer_stars_v1';
+        const INF_BEST_KEY = 'frieren_racer_infinite_best_v1';
+
+        function loadStars() {
+            try {
+                const raw = localStorage.getItem(STARS_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return {};
+        }
+
+        function saveStars(data) {
+            try { localStorage.setItem(STARS_KEY, JSON.stringify(data)); } catch (e) {}
+        }
+
+        function loadInfBest() {
+            try {
+                const raw = localStorage.getItem(INF_BEST_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return { dist: 0, score: 0 };
+        }
+
+        function saveInfBest(data) {
+            try { localStorage.setItem(INF_BEST_KEY, JSON.stringify(data)); } catch (e) {}
+        }
+
+        let starsMap = loadStars();
+        let infBest = loadInfBest();
+
+        function isStageUnlocked(id) {
+            if (id === 1) return true;
+            return (starsMap[id - 1] || 0) >= 1;
+        }
+
+        function isInfiniteUnlocked() {
+            return (starsMap[5] || 0) >= 1;
+        }
+
+        /* =========================================================
+           2. Web Audio API 合成音效引擎
+        ========================================================= */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playSound(type) {
+            if (!soundEnabled || !audioCtx) return;
+            const now = audioCtx.currentTime;
+
+            if (type === 'move') {
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.connect(g); g.connect(audioCtx.destination);
+                o.type = 'sine';
+                o.frequency.setValueAtTime(300, now);
+                o.frequency.exponentialRampToValueAtTime(480, now + 0.06);
+                g.gain.setValueAtTime(0.08, now);
+                g.gain.exponentialRampToValueAtTime(0.002, now + 0.07);
+                o.start(now); o.stop(now + 0.08);
+            } else if (type === 'coin') {
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.connect(g); g.connect(audioCtx.destination);
+                o.type = 'sine';
+                o.frequency.setValueAtTime(987.77, now);
+                o.frequency.setValueAtTime(1318.5, now + 0.055);
+                g.gain.setValueAtTime(0.16, now);
+                g.gain.exponentialRampToValueAtTime(0.003, now + 0.22);
+                o.start(now); o.stop(now + 0.23);
+            } else if (type === 'book') {
+                [587.33, 880, 1174.66].forEach((f, i) => {
+                    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(f, now + i * 0.045);
+                    g.gain.setValueAtTime(0.16, now + i * 0.045);
+                    g.gain.exponentialRampToValueAtTime(0.003, now + i * 0.045 + 0.26);
+                    o.start(now + i * 0.045); o.stop(now + i * 0.045 + 0.28);
+                });
+            } else if (type === 'shield') {
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.connect(g); g.connect(audioCtx.destination);
+                o.type = 'sine';
+                o.frequency.setValueAtTime(440, now);
+                o.frequency.exponentialRampToValueAtTime(880, now + 0.22);
+                g.gain.setValueAtTime(0.18, now);
+                g.gain.exponentialRampToValueAtTime(0.003, now + 0.28);
+                o.start(now); o.stop(now + 0.3);
+            } else if (type === 'shieldBreak') {
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.connect(g); g.connect(audioCtx.destination);
+                o.type = 'triangle';
+                o.frequency.setValueAtTime(720, now);
+                o.frequency.exponentialRampToValueAtTime(220, now + 0.22);
+                g.gain.setValueAtTime(0.2, now);
+                g.gain.exponentialRampToValueAtTime(0.003, now + 0.24);
+                o.start(now); o.stop(now + 0.25);
+            } else if (type === 'hit') {
+                const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                o.connect(g); g.connect(audioCtx.destination);
+                o.type = 'sawtooth';
+                o.frequency.setValueAtTime(160, now);
+                o.frequency.exponentialRampToValueAtTime(48, now + 0.24);
+                g.gain.setValueAtTime(0.24, now);
+                g.gain.exponentialRampToValueAtTime(0.003, now + 0.26);
+                o.start(now); o.stop(now + 0.27);
+            } else if (type === 'clear') {
+                [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+                    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(f, now + i * 0.09);
+                    g.gain.setValueAtTime(0.18, now + i * 0.09);
+                    g.gain.exponentialRampToValueAtTime(0.003, now + i * 0.09 + 0.42);
+                    o.start(now + i * 0.09); o.stop(now + i * 0.09 + 0.44);
+                });
+            }
+        }
+
+        /* =========================================================
+           3. 畫布與 DOM 參照
+        ========================================================= */
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const shell = document.getElementById('game-shell');
+
+        const hud = document.getElementById('hud');
+        const hudStageKicker = document.getElementById('hud-stage-kicker');
+        const hudStageName = document.getElementById('hud-stage-name');
+        const hudHearts = document.getElementById('hud-hearts');
+        const hudScore = document.getElementById('hud-score');
+        const stageProgressBar = document.getElementById('stage-progress-bar');
+        const hudDist = document.getElementById('hud-dist');
+        const hudFill = document.getElementById('hud-fill');
+        const hudTarget = document.getElementById('hud-target');
+        const infiniteHudBar = document.getElementById('infinite-hud-bar');
+        const infDistEl = document.getElementById('inf-dist');
+        const infLvBadge = document.getElementById('inf-lv-badge');
+        const infBestEl = document.getElementById('inf-best');
+        const touchControls = document.getElementById('touch-controls');
+
+        const selectModal = document.getElementById('select-modal');
+        const stageListEl = document.getElementById('stage-list');
+        const infiniteBtn = document.getElementById('infinite-btn');
+        const infBtnTitle = document.getElementById('inf-btn-title');
+        const infBtnSub = document.getElementById('inf-btn-sub');
+        const pauseModal = document.getElementById('pause-modal');
+        const clearModal = document.getElementById('clear-modal');
+        const failModal = document.getElementById('fail-modal');
+        const soundBtn = document.getElementById('sound-btn');
+
+        let width = 390, height = 740;
+        let gameState = 'menu'; // menu | playing | paused | clear | fail
+        let mode = 'stage'; // stage | infinite
+        let currentStageIdx = 0;
+        let currentStage = STAGES[0];
+
+        let targetLane = 1; // 0, 1, 2
+        let playerLaneX = 1; // smooth interpolated
+        let hearts = 3;
+        let hasShield = false;
+        let invulnTimer = 0;
+        let score = 0;
+        let distanceM = 0;
+        let infLevel = 1;
+        let roadScroll = 0;
+        let spawnTimer = 0;
+        let wheelAngle = 0;
+        let hitFlash = 0;
+        let shakeTimer = 0;
+
+        let entities = [];
+        let petals = [];
+        let particles = [];
+        let floatingTexts = [];
+        let lastTs = 0;
+        let rafId = null;
+
+        function resizeCanvas() {
+            const rect = shell.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            width = rect.width;
+            height = rect.height;
+            canvas.width = Math.floor(width * dpr);
+            canvas.height = Math.floor(height * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            if (petals.length === 0) initPetals();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function initPetals() {
+            petals = [];
+            for (let i = 0; i < 24; i++) {
+                petals.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    r: 2.2 + Math.random() * 2.8,
+                    vx: 18 + Math.random() * 26,
+                    vy: 30 + Math.random() * 44,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function getRoadBounds() {
+            const roadW = Math.min(width * 0.78, 330);
+            const left = (width - roadW) / 2;
+            return { left, right: left + roadW, width: roadW, laneW: roadW / 3 };
+        }
+
+        function getLaneCenterX(laneFloat) {
+            const r = getRoadBounds();
+            return r.left + r.laneW * (laneFloat + 0.5);
+        }
+
+        function formatStars(n) {
+            return '★'.repeat(n) + '☆'.repeat(3 - n);
+        }
+
+        function renderStageSelect() {
+            stageListEl.innerHTML = '';
+            STAGES.forEach((st, idx) => {
+                const unlocked = isStageUnlocked(st.id);
+                const stars = starsMap[st.id] || 0;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `stage-btn ${unlocked ? '' : 'locked'}`;
+                btn.innerHTML = `
+                    <div>
+                        <div class="stage-top">
+                            <span class="stage-tag">第 ${st.id} 關</span>
+                            <span class="stage-name">${st.name}</span>
+                        </div>
+                        <div class="stage-meta">${st.desc}</div>
+                    </div>
+                    <div class="stage-stars">${unlocked ? formatStars(stars) : '🔒'}</div>
+                `;
+                btn.addEventListener('click', () => {
+                    if (!unlocked) return;
+                    initAudio();
+                    startStage(idx);
+                });
+                stageListEl.appendChild(btn);
+            });
+
+            if (isInfiniteUnlocked()) {
+                infiniteBtn.className = 'infinite-btn unlocked';
+                infBtnTitle.textContent = '∞ 無盡旅程模式';
+                infBtnSub.textContent = infBest.dist > 0
+                    ? `最佳紀錄：${infBest.dist}m / ${infBest.score} 分（每 300m 加速）`
+                    : '已解鎖！3 顆愛心・每 300m 加速挑戰';
+            } else {
+                infiniteBtn.className = 'infinite-btn locked';
+                infBtnTitle.textContent = '🔒 ∞ 無盡旅程模式';
+                infBtnSub.textContent = '破完第 5 關解鎖';
+            }
+        }
+
+        /* =========================================================
+           4. 啟動遊戲
+        ========================================================= */
+        function resetRun() {
+            targetLane = 1;
+            playerLaneX = 1;
+            hearts = 3;
+            hasShield = false;
+            invulnTimer = 0;
+            score = 0;
+            distanceM = 0;
+            infLevel = 1;
+            roadScroll = 0;
+            spawnTimer = 0.6;
+            hitFlash = 0;
+            shakeTimer = 0;
+            entities = [];
+            particles = [];
+            floatingTexts = [];
+
+            selectModal.classList.add('hidden');
+            pauseModal.classList.add('hidden');
+            clearModal.classList.add('hidden');
+            failModal.classList.add('hidden');
+            hud.classList.remove('hidden');
+            touchControls.classList.remove('hidden');
+            updateHUD();
+
+            gameState = 'playing';
+            lastTs = performance.now();
+            cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(loop);
+        }
+
+        function startStage(idx) {
+            mode = 'stage';
+            currentStageIdx = idx;
+            currentStage = STAGES[idx];
+            hudStageKicker.textContent = `第 ${currentStage.id} 關`;
+            hudStageName.textContent = currentStage.name;
+            hudTarget.textContent = currentStage.targetDist;
+            stageProgressBar.classList.remove('hidden');
+            infiniteHudBar.classList.add('hidden');
+            resetRun();
+        }
+
+        function startInfinite() {
+            if (!isInfiniteUnlocked()) return;
+            mode = 'infinite';
+            hudStageKicker.textContent = '無盡模式';
+            hudStageName.textContent = '∞ 無盡旅程';
+            stageProgressBar.classList.add('hidden');
+            infiniteHudBar.classList.remove('hidden');
+            resetRun();
+        }
+
+        function getActiveParams() {
+            if (mode === 'stage') {
+                return {
+                    speed: currentStage.speed,
+                    interval: currentStage.spawnInterval,
+                    mimicRate: currentStage.mimicRate,
+                    skyTop: currentStage.skyTop,
+                    skyBot: currentStage.skyBot,
+                    grassA: currentStage.grassA,
+                    grassB: currentStage.grassB,
+                    isSnow: currentStage.isSnow
+                };
+            }
+            const lvl = infLevel - 1;
+            const theme = STAGES[lvl % STAGES.length];
+            return {
+                speed: 360 + lvl * 42,
+                interval: Math.max(0.45, 0.92 - lvl * 0.055),
+                mimicRate: Math.min(0.58, 0.34 + lvl * 0.04),
+                skyTop: theme.skyTop,
+                skyBot: theme.skyBot,
+                grassA: theme.grassA,
+                grassB: theme.grassB,
+                isSnow: theme.isSnow
+            };
+        }
+
+        function updateHUD() {
+            hudHearts.textContent = '❤️'.repeat(hearts) + '🖤'.repeat(3 - hearts);
+            hudScore.textContent = score;
+            if (mode === 'stage') {
+                const d = Math.floor(distanceM);
+                hudDist.textContent = d;
+                hudFill.style.width = `${Math.min(100, (d / currentStage.targetDist) * 100)}%`;
+            } else {
+                const d = Math.floor(distanceM);
+                infDistEl.textContent = d;
+                infLvBadge.textContent = `LV.${infLevel}`;
+                infBestEl.textContent = Math.max(infBest.dist, d);
+            }
+        }
+
+        /* =========================================================
+           5. 生成障礙物與收集品
+        ========================================================= */
+        function spawnWave(p) {
+            const laneOrder = [0, 1, 2];
+            // 隨機決定本波障礙物數量（1 或偶爾 2，確保至少留 1 條路）
+            const obsCount = Math.random() < 0.38 ? 2 : 1;
+            for (let i = laneOrder.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [laneOrder[i], laneOrder[j]] = [laneOrder[j], laneOrder[i]];
+            }
+
+            const yStart = -56;
+            for (let i = 0; i < obsCount; i++) {
+                const lane = laneOrder[i];
+                const r = Math.random();
+                let kind = 'boulder';
+                if (r < p.mimicRate) kind = 'mimic';
+                else if (r < p.mimicRate + 0.32) kind = 'roadblock';
+                entities.push({ lane, y: yStart, kind, isObs: true, wob: Math.random() * Math.PI * 2 });
+            }
+
+            // 在安全車道放置收集品
+            if (Math.random() < 0.78) {
+                const safeLane = laneOrder[obsCount];
+                const r = Math.random();
+                let kind = 'coin';
+                if (r < 0.14 && !hasShield) kind = 'shield';
+                else if (r < 0.42) kind = 'book';
+                entities.push({ lane: safeLane, y: yStart, kind, isObs: false, wob: Math.random() * Math.PI * 2 });
+            }
+        }
+
+        function spawnBurst(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const sp = 50 + Math.random() * 140;
+                particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 2.5 + Math.random() * 3, color, life: 1 });
+            }
+        }
+
+        function spawnText(x, y, text, color) {
+            floatingTexts.push({ x, y, text, color, life: 1 });
+        }
+
+        /* =========================================================
+           6. 純 Canvas 2D 繪製場景、角色、障礙與道具
+        ========================================================= */
+        function drawBackground(p) {
+            const horizonY = height * 0.18;
+
+            // 天空漸層
+            const sky = ctx.createLinearGradient(0, 0, 0, horizonY + 30);
+            sky.addColorStop(0, p.skyTop);
+            sky.addColorStop(1, p.skyBot);
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, width, horizonY + 30);
+
+            // 遠山與月亮光暈
+            ctx.fillStyle = 'rgba(255, 251, 235, 0.25)';
+            ctx.beginPath(); ctx.arc(width * 0.75, horizonY * 0.48, 34, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(255, 251, 235, 0.9)';
+            ctx.beginPath(); ctx.arc(width * 0.75, horizonY * 0.48, 18, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = p.isSnow ? '#64748b' : 'rgba(15, 23, 42, 0.45)';
+            ctx.beginPath();
+            ctx.moveTo(0, horizonY + 12);
+            ctx.lineTo(width * 0.22, horizonY - 26);
+            ctx.lineTo(width * 0.45, horizonY + 6);
+            ctx.lineTo(width * 0.68, horizonY - 34);
+            ctx.lineTo(width * 0.9, horizonY + 2);
+            ctx.lineTo(width, horizonY - 16);
+            ctx.lineTo(width, horizonY + 30);
+            ctx.lineTo(0, horizonY + 30);
+            ctx.closePath();
+            ctx.fill();
+
+            // 兩側草地／雪地（交替條紋營造速度感）
+            const stripeH = 44;
+            const offset = roadScroll % (stripeH * 2);
+            for (let y = horizonY - stripeH * 2 + offset; y < height + stripeH; y += stripeH) {
+                const idx = Math.floor((y - offset) / stripeH);
+                ctx.fillStyle = idx % 2 === 0 ? p.grassA : p.grassB;
+                ctx.fillRect(0, y, width, stripeH + 1);
+            }
+
+            // 中世紀石板道路
+            const road = getRoadBounds();
+            ctx.fillStyle = p.isSnow ? '#cbd5e1' : '#6b7280';
+            ctx.fillRect(road.left, horizonY, road.width, height - horizonY);
+
+            // 道路兩側金褐色路緣
+            ctx.fillStyle = p.isSnow ? '#94a3b8' : '#78350f';
+            ctx.fillRect(road.left - 7, horizonY, 7, height - horizonY);
+            ctx.fillRect(road.right, horizonY, 7, height - horizonY);
+
+            // 車道虛線
+            ctx.strokeStyle = 'rgba(255, 251, 235, 0.55)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([24, 24]);
+            ctx.lineDashOffset = -roadScroll;
+            for (let i = 1; i <= 2; i++) {
+                const lx = road.left + road.laneW * i;
+                ctx.beginPath();
+                ctx.moveTo(lx, horizonY);
+                ctx.lineTo(lx, height);
+                ctx.stroke();
+            }
+            ctx.setLineDash([]);
+
+            // 兩側視差松樹
+            const treeGap = 110;
+            const treeOff = roadScroll % treeGap;
+            for (let y = horizonY - treeGap + treeOff; y < height + 60; y += treeGap) {
+                drawPineTree(road.left * 0.45, y, p.isSnow);
+                drawPineTree(road.right + (width - road.right) * 0.55, y + 36, p.isSnow);
+            }
+        }
+
+        function drawPineTree(x, y, isSnow) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.fillStyle = '#5c3a21';
+            ctx.fillRect(-4, 0, 8, 12);
+            ctx.fillStyle = isSnow ? '#94a3b8' : '#14532d';
+            ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(-18, 2); ctx.lineTo(18, 2); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = isSnow ? '#f1f5f9' : '#166534';
+            ctx.beginPath(); ctx.moveTo(0, -44); ctx.lineTo(-14, -14); ctx.lineTo(14, -14); ctx.closePath(); ctx.fill();
+            ctx.restore();
+        }
+
+        function drawPlayerCarriage() {
+            const px = getLaneCenterX(playerLaneX);
+            const py = height - 122;
+
+            if (invulnTimer > 0 && Math.floor(invulnTimer * 12) % 2 === 0) return;
+
+            ctx.save();
+            ctx.translate(px, py);
+
+            // 地面陰影
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.beginPath(); ctx.ellipse(0, 30, 30, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+            // 發光法杖尾跡
+            const t = performance.now() / 160;
+            ctx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(16, 22);
+            ctx.quadraticCurveTo(18 + Math.sin(t) * 6, 44, 14, 62);
+            ctx.stroke();
+
+            // 旋轉木輪
+            const drawWheel = (wx, wy) => {
+                ctx.save();
+                ctx.translate(wx, wy);
+                ctx.rotate(wheelAngle);
+                ctx.fillStyle = '#451a03';
+                ctx.strokeStyle = '#f6c453';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.moveTo(0, -8); ctx.lineTo(0, 8); ctx.stroke();
+                ctx.restore();
+            };
+            drawWheel(-22, 22);
+            drawWheel(22, 22);
+
+            // 魔法木金馬車車身
+            ctx.fillStyle = '#78350f';
+            ctx.strokeStyle = '#f6c453';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(-24, -4, 48, 28, 9);
+            ctx.fill();
+            ctx.stroke();
+
+            // 可愛 Q 版芙莉蓮（背影／微側視角）
+            const wave = Math.sin(t * 1.4) * 5;
+            // 銀色雙馬尾隨風飄動
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 7;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(-12, -16); ctx.quadraticCurveTo(-22, -6 + wave, -20, 6 + wave); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(12, -16); ctx.quadraticCurveTo(22, -6 - wave, 20, 6 - wave); ctx.stroke();
+
+            // 白金邊法袍斗篷
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#f6c453';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-14, 0); ctx.lineTo(14, 0); ctx.lineTo(9, -16); ctx.lineTo(-9, -16);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // 銀白頭髮與頭
+            ctx.fillStyle = '#f1f5f9';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(0, -20, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            // 法杖
+            ctx.strokeStyle = '#92400e';
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(16, 4); ctx.lineTo(19, -28); ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            ctx.strokeStyle = '#f6c453';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.arc(19, -30, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            // 防禦魔法六角形青色護盾
+            if (hasShield) {
+                ctx.strokeStyle = 'rgba(103, 232, 249, 0.9)';
+                ctx.fillStyle = 'rgba(103, 232, 249, 0.18)';
+                ctx.lineWidth = 2.6;
+                ctx.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    const a = (Math.PI / 3) * i + t * 0.25;
+                    const sx = Math.cos(a) * 38;
+                    const sy = Math.sin(a) * 38 - 4;
+                    if (i === 0) ctx.moveTo(sx, sy);
+                    else ctx.lineTo(sx, sy);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function drawEntity(e) {
+            const x = getLaneCenterX(e.lane);
+            const y = e.y;
+            const t = performance.now() / 160 + e.wob;
+
+            ctx.save();
+            ctx.translate(x, y);
+
+            if (e.kind === 'mimic') {
+                // 寶箱怪（晃動 + 尖牙）
+                const rattle = Math.sin(t * 2.5) * 2.5;
+                ctx.translate(rattle, 0);
+                ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#f6c453'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.roundRect(-22, -14, 44, 30, 6); ctx.fill(); ctx.stroke();
+                // 裂口與尖牙
+                ctx.fillStyle = '#1e1b4b';
+                ctx.fillRect(-18, -6, 36, 12);
+                ctx.fillStyle = '#f8fafc';
+                for (let tx = -14; tx <= 14; tx += 7) {
+                    ctx.beginPath(); ctx.moveTo(tx - 2.5, -6); ctx.lineTo(tx, -1); ctx.lineTo(tx + 2.5, -6); ctx.fill();
+                }
+                // 發光眼睛
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath(); ctx.arc(-7, -11, 2.5, 0, Math.PI * 2); ctx.arc(7, -11, 2.5, 0, Math.PI * 2); ctx.fill();
+            } else if (e.kind === 'boulder') {
+                // 苔蘚巨石
+                ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#22c55e';
+                ctx.beginPath(); ctx.arc(-8, -10, 7, 0, Math.PI * 2); ctx.arc(4, -14, 5, 0, Math.PI * 2); ctx.fill();
+            } else if (e.kind === 'roadblock') {
+                // 木頭路障
+                ctx.fillStyle = '#92400e'; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 2;
+                ctx.fillRect(-24, -10, 48, 16);
+                ctx.strokeRect(-24, -10, 48, 16);
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(-18, -10, 8, 16); ctx.fillRect(10, -10, 8, 16);
+            } else if (e.kind === 'book') {
+                // 發光魔法書 (+50)
+                ctx.translate(0, Math.sin(t) * 4);
+                ctx.fillStyle = 'rgba(103, 232, 249, 0.35)';
+                ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#0284c7'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.2;
+                ctx.beginPath(); ctx.roundRect(-13, -15, 26, 30, 4); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fde047';
+                ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+            } else if (e.kind === 'coin') {
+                // 金幣 (+20)
+                ctx.translate(0, Math.sin(t) * 3.5);
+                ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2.2;
+                ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fef9c3';
+                ctx.beginPath(); ctx.arc(-3, -3, 3, 0, Math.PI * 2); ctx.fill();
+            } else if (e.kind === 'shield') {
+                // 防禦魔法護盾道具
+                ctx.translate(0, Math.sin(t) * 4);
+                ctx.fillStyle = 'rgba(103, 232, 249, 0.35)';
+                ctx.strokeStyle = '#67e8f9';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    const a = (Math.PI / 3) * i - Math.PI / 2;
+                    const sx = Math.cos(a) * 16, sy = Math.sin(a) * 16;
+                    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+                }
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function drawPetals(dt) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+            for (const pt of petals) {
+                pt.x += (pt.vx + Math.sin(performance.now() / 600 + pt.phase) * 16) * dt;
+                pt.y += pt.vy * dt;
+                if (pt.y > height + 10) { pt.y = -10; pt.x = Math.random() * width; }
+                if (pt.x > width + 10) pt.x = -10;
+                ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+
+        /* =========================================================
+           7. 主迴圈與碰撞判定
+        ========================================================= */
+        function loop(ts) {
+            if (gameState !== 'playing') return;
+            const dt = Math.min(0.05, (ts - lastTs) / 1000);
+            lastTs = ts;
+
+            const p = getActiveParams();
+            roadScroll += p.speed * dt;
+            wheelAngle += (p.speed / 28) * dt;
+            distanceM += (p.speed * dt) / 12;
+
+            playerLaneX += (targetLane - playerLaneX) * Math.min(1, dt * 15);
+            if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+            if (hitFlash > 0) hitFlash = Math.max(0, hitFlash - dt * 3);
+            if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) {
+                spawnWave(p);
+                spawnTimer = p.interval;
+            }
+
+            const py = height - 122;
+            const px = getLaneCenterX(playerLaneX);
+
+            for (let i = entities.length - 1; i >= 0; i--) {
+                const e = entities[i];
+                e.y += p.speed * dt;
+
+                const ex = getLaneCenterX(e.lane);
+                if (Math.abs(e.y - py) < 34 && Math.abs(ex - px) < 32) {
+                    if (!e.isObs) {
+                        if (e.kind === 'coin') {
+                            score += 20; playSound('coin');
+                            spawnBurst(ex, e.y, '#fde047', 8);
+                            spawnText(ex, e.y, '+20', '#fde047');
+                        } else if (e.kind === 'book') {
+                            score += 50; playSound('book');
+                            spawnBurst(ex, e.y, '#67e8f9', 12);
+                            spawnText(ex, e.y, '+50 📖', '#67e8f9');
+                        } else if (e.kind === 'shield') {
+                            hasShield = true; playSound('shield');
+                            spawnBurst(ex, e.y, '#67e8f9', 14);
+                            spawnText(ex, e.y, '防禦魔法！', '#a5f3fc');
+                        }
+                        entities.splice(i, 1);
+                        continue;
+                    } else if (invulnTimer <= 0) {
+                        if (hasShield) {
+                            hasShield = false;
+                            invulnTimer = 0.9;
+                            playSound('shieldBreak');
+                            spawnBurst(px, py, '#67e8f9', 18);
+                            spawnText(px, py - 24, '護盾抵擋！', '#67e8f9');
+                        } else {
+                            hearts = Math.max(0, hearts - 1);
+                            invulnTimer = 1.2;
+                            hitFlash = 1;
+                            shakeTimer = 0.25;
+                            playSound('hit');
+                            spawnBurst(px, py, '#f43f5e', 16);
+                            spawnText(px, py - 24, e.kind === 'mimic' ? '寶箱怪 -1❤️' : '-1❤️', '#fb7185');
+                            if (hearts <= 0) {
+                                entities.splice(i, 1);
+                                failRun(e.kind === 'mimic' ? '被寶箱怪咬住了！' : '馬車撞上障礙物了！');
+                                return;
+                            }
+                        }
+                        entities.splice(i, 1);
+                        continue;
+                    }
+                }
+
+                if (e.y > height + 60) entities.splice(i, 1);
+            }
+
+            if (mode === 'stage' && distanceM >= currentStage.targetDist) {
+                clearStage();
+                return;
+            }
+            if (mode === 'infinite') {
+                const newLv = 1 + Math.floor(distanceM / 300);
+                if (newLv > infLevel) {
+                    infLevel = newLv;
+                    playSound('book');
+                    spawnText(width / 2, height * 0.35, `⚡ 速度提升 LV.${infLevel}!`, '#fde047');
+                }
+            }
+
+            for (const pt of particles) { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt * 2; }
+            particles = particles.filter(pt => pt.life > 0);
+            for (const ft of floatingTexts) { ft.y -= 48 * dt; ft.life -= dt * 1.4; }
+            floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+            updateHUD();
+
+            ctx.save();
+            if (shakeTimer > 0) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6);
+            drawBackground(p);
+            for (const e of entities) drawEntity(e);
+            drawPlayerCarriage();
+            drawPetals(dt);
+            for (const pt of particles) {
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            for (const ft of floatingTexts) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.font = '900 18px -apple-system, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+                ctx.strokeText(ft.text, ft.x, ft.y);
+                ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            }
+            if (hitFlash > 0) {
+                ctx.fillStyle = `rgba(225, 29, 72, ${hitFlash * 0.32})`;
+                ctx.fillRect(0, 0, width, height);
+            }
+            ctx.restore();
+
+            rafId = requestAnimationFrame(loop);
+        }
+
+        /* =========================================================
+           8. 過關與失敗結算
+        ========================================================= */
+        function clearStage() {
+            gameState = 'clear';
+            cancelAnimationFrame(rafId);
+            playSound('clear');
+
+            const wasUnlocked = isInfiniteUnlocked();
+            const stars = hearts === 3 ? 3 : (hearts === 2 ? 2 : 1);
+            if (stars > (starsMap[currentStage.id] || 0)) {
+                starsMap[currentStage.id] = stars;
+                saveStars(starsMap);
+            }
+
+            const isLast = currentStage.id === STAGES.length;
+            const newlyUnlocked = !wasUnlocked && isInfiniteUnlocked();
+
+            document.getElementById('clear-subtitle').textContent = isLast ? 'ALL STAGES CLEAR' : 'STAGE CLEAR';
+            document.getElementById('clear-title').textContent = isLast ? '抵達恩德終點線！' : `第 ${currentStage.id} 關過關！`;
+            document.getElementById('clear-score').textContent = score;
+            document.getElementById('clear-hearts').textContent = hearts;
+            document.getElementById('unlock-inf-banner').style.display = newlyUnlocked ? 'block' : 'none';
+
+            const sw = document.getElementById('clear-stars');
+            sw.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const sp = document.createElement('span');
+                sp.textContent = i < stars ? '★' : '☆';
+                sp.className = 'star-pop';
+                sp.style.color = i < stars ? '#fde047' : '#475569';
+                sp.style.animationDelay = `${i * 0.14}s`;
+                sw.appendChild(sp);
+            }
+
+            document.getElementById('next-stage-btn').textContent = isLast ? '挑戰 ∞ 無盡旅程模式' : `前往第 ${currentStage.id + 1} 關`;
+            clearModal.classList.remove('hidden');
+        }
+
+        function failRun(reason) {
+            gameState = 'fail';
+            cancelAnimationFrame(rafId);
+            playSound('hit');
+
+            const d = Math.floor(distanceM);
+            if (mode === 'infinite') {
+                const isNew = d > infBest.dist || score > infBest.score;
+                if (isNew) {
+                    infBest = { dist: Math.max(infBest.dist, d), score: Math.max(infBest.score, score) };
+                    saveInfBest(infBest);
+                }
+                document.getElementById('fail-emoji').textContent = isNew ? '👑' : '🌌';
+                document.getElementById('fail-subtitle').textContent = reason;
+                document.getElementById('fail-title').textContent = `止步 LV.${infLevel}`;
+                document.getElementById('fail-label1').textContent = '前進距離';
+                document.getElementById('fail-val1').textContent = `${d}m`;
+                document.getElementById('fail-label2').textContent = '本次分數';
+                document.getElementById('fail-val2').textContent = score;
+                document.getElementById('fail-best-wrap').style.display = 'block';
+                document.getElementById('fail-best-dist').textContent = infBest.dist;
+                document.getElementById('fail-best-score').textContent = infBest.score;
+            } else {
+                document.getElementById('fail-emoji').textContent = '📦';
+                document.getElementById('fail-subtitle').textContent = reason;
+                document.getElementById('fail-title').textContent = '旅程中斷';
+                document.getElementById('fail-label1').textContent = '抵達距離';
+                document.getElementById('fail-val1').textContent = `${d}/${currentStage.targetDist}m`;
+                document.getElementById('fail-label2').textContent = '本次分數';
+                document.getElementById('fail-val2').textContent = score;
+                document.getElementById('fail-best-wrap').style.display = 'none';
+            }
+            failModal.classList.remove('hidden');
+        }
+
+        function goHome() {
+            gameState = 'menu';
+            cancelAnimationFrame(rafId);
+            hud.classList.add('hidden');
+            touchControls.classList.add('hidden');
+            pauseModal.classList.add('hidden');
+            clearModal.classList.add('hidden');
+            failModal.classList.add('hidden');
+            renderStageSelect();
+            selectModal.classList.remove('hidden');
+            drawBackground(STAGES[0]);
+            drawPlayerCarriage();
+        }
+
+        /* =========================================================
+           9. 控制綁定（滑動、按鈕、鍵盤）
+        ========================================================= */
+        function moveLane(dir) {
+            if (gameState !== 'playing') return;
+            const next = Math.max(0, Math.min(2, targetLane + dir));
+            if (next !== targetLane) {
+                targetLane = next;
+                initAudio();
+                playSound('move');
+            }
+        }
+
+        let swipeStartX = null;
+        canvas.addEventListener('touchstart', (e) => {
+            if (gameState !== 'playing') return;
+            swipeStartX = e.touches[0].clientX;
+        }, { passive: true });
+        canvas.addEventListener('touchend', (e) => {
+            if (gameState !== 'playing' || swipeStartX === null) return;
+            const dx = e.changedTouches[0].clientX - swipeStartX;
+            if (Math.abs(dx) > 28) moveLane(dx > 0 ? 1 : -1);
+            swipeStartX = null;
+        }, { passive: true });
+
+        document.getElementById('btn-left').addEventListener('pointerdown', (e) => { e.preventDefault(); moveLane(-1); });
+        document.getElementById('btn-right').addEventListener('pointerdown', (e) => { e.preventDefault(); moveLane(1); });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLane(-1);
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveLane(1);
+        });
+
+        infiniteBtn.addEventListener('click', () => {
+            if (isInfiniteUnlocked()) { initAudio(); startInfinite(); }
+        });
+
+        document.getElementById('pause-btn').addEventListener('click', () => {
+            if (gameState !== 'playing') return;
+            gameState = 'paused';
+            cancelAnimationFrame(rafId);
+            pauseModal.classList.remove('hidden');
+        });
+        document.getElementById('resume-btn').addEventListener('click', () => {
+            if (gameState !== 'paused') return;
+            gameState = 'playing';
+            pauseModal.classList.add('hidden');
+            lastTs = performance.now();
+            rafId = requestAnimationFrame(loop);
+        });
+        document.getElementById('pause-retry-btn').addEventListener('click', () => mode === 'infinite' ? startInfinite() : startStage(currentStageIdx));
+        document.getElementById('pause-home-btn').addEventListener('click', goHome);
+        document.getElementById('home-btn').addEventListener('click', goHome);
+        document.getElementById('clear-home-btn').addEventListener('click', goHome);
+        document.getElementById('fail-home-btn').addEventListener('click', goHome);
+        document.getElementById('retry-btn').addEventListener('click', () => mode === 'infinite' ? startInfinite() : startStage(currentStageIdx));
+        document.getElementById('next-stage-btn').addEventListener('click', () => {
+            if (currentStageIdx < STAGES.length - 1) startStage(currentStageIdx + 1);
+            else if (isInfiniteUnlocked()) startInfinite();
+            else goHome();
+        });
+        soundBtn.addEventListener('click', () => {
+            initAudio();
+            soundEnabled = !soundEnabled;
+            soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+        });
+
+        resizeCanvas();
+        renderStageSelect();
+        drawBackground(STAGES[0]);
+        drawPlayerCarriage();
+    </script>
+</body>
+</html>
