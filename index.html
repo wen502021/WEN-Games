@@ -5,22 +5,50 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="魔物國遊戲大廳">
-    <title>魔物國遊戲大廳｜轉生史萊姆小遊戲合集</title>
+    <meta name="apple-mobile-web-app-title" content="魔物國大廳">
+    <title>魔物國遊戲大廳｜7 款單機離線手機小遊戲合輯</title>
+
+    <!-- 一般瀏覽器分頁小圖示 (圓角深藍金邊 Q 版利姆路史萊姆 SVG) -->
+    <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e2959'/%3E%3Cstop offset='100%25' stop-color='%230b1026'/%3E%3C/linearGradient%3E%3CradialGradient id='slime' cx='40%25' cy='35%25' r='65%25'%3E%3Cstop offset='0%25' stop-color='%237fe8ff'/%3E%3Cstop offset='55%25' stop-color='%2333b5e5'/%3E%3Cstop offset='100%25' stop-color='%231572a1'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)' stroke='%23fbbf24' stroke-width='6'/%3E%3Ccircle cx='90' cy='90' r='70' fill='none' stroke='%23ffd166' stroke-width='2' stroke-opacity='0.4'/%3E%3Cpath d='M36 112 C36 62, 62 46, 90 46 C118 46, 144 62, 144 112 C144 132, 122 140, 90 140 C58 140, 36 132, 36 112 Z' fill='url(%23slime)' stroke='%23e0f7ff' stroke-width='3'/%3E%3Cellipse cx='65' cy='76' rx='12' ry='7' transform='rotate(-25 65 76)' fill='%23ffffff' fill-opacity='0.65'/%3E%3Cpath d='M62 103 Q72 95 80 103' fill='none' stroke='%230a2540' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M100 103 Q108 95 118 103' fill='none' stroke='%230a2540' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='56' cy='112' r='6' fill='%23ff8fa3' fill-opacity='0.6'/%3E%3Ccircle cx='124' cy='112' r='6' fill='%23ff8fa3' fill-opacity='0.6'/%3E%3C/svg%3E" />
+
+    <!-- 自動將 SVG favicon 轉成 180x180 PNG 供 iPhone 主畫面 (apple-touch-icon) 使用 -->
+    <script>
+        (function () {
+            try {
+                const fav = document.getElementById('favicon');
+                if (!fav) return;
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 180;
+                    canvas.height = 180;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, 180, 180);
+                    const link = document.createElement('link');
+                    link.rel = 'apple-touch-icon';
+                    link.sizes = '180x180';
+                    link.href = canvas.toDataURL('image/png');
+                    document.head.appendChild(link);
+                };
+                img.src = fav.href;
+            } catch (e) {}
+        })();
+    </script>
+
     <style>
         /* =========================================================
-           1. 全域變數與基礎設定（深藍紫奇幻配色 + iPhone 安全區域）
+           1. 全域變數與深藍紫奇幻星空配色（支援 iPhone 安全區域）
         ========================================================= */
         :root {
-            --bg-1: #0b1224;
-            --bg-2: #162447;
-            --bg-3: #1b1f3b;
+            --bg-1: #070d1f;
+            --bg-2: #121f42;
+            --bg-3: #1e1640;
             --cyan: #38bdf8;
             --cyan-glow: rgba(56, 189, 248, 0.35);
             --gold: #fbbf24;
             --gold-dark: #b45309;
             --gold-glow: rgba(251, 191, 36, 0.28);
-            --card-bg: rgba(22, 34, 68, 0.62);
+            --card-bg: rgba(18, 29, 60, 0.72);
             --card-border: rgba(251, 191, 36, 0.42);
             --text-main: #f8fafc;
             --text-muted: #cbd5e1;
@@ -52,7 +80,7 @@
         }
 
         /* =========================================================
-           2. 動態魔法粒子背景
+           2. 動態魔法粒子與魔法陣光暈背景
         ========================================================= */
         .magic-bg {
             position: fixed;
@@ -71,58 +99,74 @@
         }
 
         @keyframes floatUp {
-            0% {
-                transform: translateY(106dvh) scale(0.7);
-                opacity: 0;
-            }
-            18% {
-                opacity: 0.65;
-            }
-            82% {
-                opacity: 0.55;
-            }
-            100% {
-                transform: translateY(-12dvh) scale(1.2);
-                opacity: 0;
-            }
+            0% { transform: translateY(106dvh) scale(0.7); opacity: 0; }
+            18% { opacity: 0.65; }
+            82% { opacity: 0.55; }
+            100% { transform: translateY(-12dvh) scale(1.2); opacity: 0; }
         }
 
-        /* 淡淡的中央魔法光暈 */
         .magic-halo {
             position: fixed;
             top: -120px;
             left: 50%;
             transform: translateX(-50%);
-            width: 520px;
-            height: 360px;
-            background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.2) 0%, rgba(251, 191, 36, 0.06) 45%, transparent 72%);
+            width: 560px;
+            height: 380px;
+            background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.22) 0%, rgba(251, 191, 36, 0.08) 45%, transparent 72%);
             pointer-events: none;
             z-index: 0;
         }
 
+        .magic-circle {
+            position: fixed;
+            top: -160px;
+            left: 50%;
+            width: 520px;
+            height: 520px;
+            margin-left: -260px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(251, 191, 36, 0.14);
+            box-shadow: inset 0 0 40px rgba(56, 189, 248, 0.08);
+            pointer-events: none;
+            z-index: 0;
+            animation: spinSlow 60s linear infinite;
+        }
+
+        .magic-circle::before {
+            content: "";
+            position: absolute;
+            inset: 14%;
+            border-radius: 50%;
+            border: 1.5px dashed rgba(56, 189, 248, 0.18);
+        }
+
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
         /* =========================================================
-           3. 主容器排版
+           3. 主容器排版與頂部總進度統計
         ========================================================= */
         .hub-container {
             position: relative;
             z-index: 1;
             width: 100%;
-            max-width: 1120px;
+            max-width: 1180px;
             min-height: 100dvh;
             margin: 0 auto;
-            padding: calc(18px + var(--safe-top)) calc(14px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(14px + var(--safe-left));
+            padding: calc(18px + var(--safe-top)) calc(14px + var(--safe-right)) calc(22px + var(--safe-bottom)) calc(14px + var(--safe-left));
             display: flex;
             flex-direction: column;
-            gap: 18px;
+            gap: 16px;
         }
 
-        /* 頂部標題區 */
         .hub-header {
             display: flex;
             flex-direction: column;
             align-items: center;
             text-align: center;
-            gap: 8px;
+            gap: 7px;
             padding-top: 4px;
         }
 
@@ -133,8 +177,8 @@
             align-items: center;
             justify-content: center;
             border-radius: 50%;
-            background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, rgba(15, 23, 42, 0.5) 70%);
-            border: 2px solid rgba(251, 191, 36, 0.65);
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, rgba(15, 23, 42, 0.55) 72%);
+            border: 2px solid rgba(251, 191, 36, 0.72);
             box-shadow: 0 0 24px rgba(56, 189, 248, 0.35), 0 0 12px rgba(251, 191, 36, 0.2);
             animation: gentleBob 3.2s ease-in-out infinite;
         }
@@ -149,13 +193,12 @@
             font-weight: 800;
             letter-spacing: 0.18em;
             color: var(--cyan);
-            text-transform: uppercase;
             margin: 0;
         }
 
         .hub-title {
             margin: 0;
-            font-size: clamp(26px, 6vw, 34px);
+            font-size: clamp(26px, 6vw, 35px);
             font-weight: 900;
             letter-spacing: 0.04em;
             background: linear-gradient(180deg, #fffbeb 0%, #fbbf24 100%);
@@ -167,13 +210,41 @@
 
         .hub-subtitle {
             margin: 0;
-            font-size: 14px;
-            font-weight: 500;
+            font-size: 13.5px;
+            font-weight: 600;
             color: var(--text-muted);
         }
 
+        /* 總星星進度統計條 */
+        .total-stats-pill {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px 14px;
+            margin-top: 2px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1.5px solid rgba(251, 191, 36, 0.45);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+            font-size: 12px;
+            font-weight: 800;
+            color: #fef3c7;
+        }
+
+        .total-stats-pill .stat-num {
+            color: #fde047;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .total-stats-pill .stat-cyan {
+            color: #7dd3fc;
+        }
+
         /* =========================================================
-           4. 遊戲卡片網格（極窄1欄 / 手機平板2欄 / 電腦4欄）
+           4. 響應式遊戲卡片網格（極窄1欄 / 手機2欄 / 平板3欄 / 電腦4欄）
         ========================================================= */
         .games-grid {
             display: grid;
@@ -184,93 +255,14 @@
         }
 
         @media (max-width: 350px) {
-            .games-grid {
-                grid-template-columns: 1fr;
-            }
+            .games-grid { grid-template-columns: 1fr; }
         }
 
-        @media (min-width: 768px) {
+        @media (min-width: 720px) {
             .games-grid {
                 grid-template-columns: repeat(3, minmax(0, 1fr));
                 gap: 16px;
             }
-        }
-
-        @media (min-width: 1080px) {
-            .games-grid {
-                grid-template-columns: repeat(5, minmax(0, 1fr));
-                gap: 16px;
-            }
-        }
-
-        /* 單張玻璃擬態遊戲卡 */
-        .game-card {
-            position: relative;
-            background: var(--card-bg);
-            border: 1.5px solid var(--card-border);
-            border-radius: 22px;
-            padding: 14px 12px 12px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            gap: 8px;
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-            overflow: hidden;
-        }
-
-        /* 各遊戲專屬配色點綴 */
-        .game-card.theme-whac { border-color: rgba(34, 211, 238, 0.55); }
-        .game-card.theme-jump { border-color: rgba(56, 189, 248, 0.55); }
-        .game-card.theme-suika { border-color: rgba(251, 191, 36, 0.6); }
-        .game-card.theme-memory { border-color: rgba(167, 139, 250, 0.6); }
-        .game-card.theme-maomao {
-            border-color: rgba(212, 160, 23, 0.85);
-            background: linear-gradient(165deg, rgba(16, 78, 52, 0.72) 0%, rgba(46, 22, 24, 0.76) 100%);
-            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(253, 224, 71, 0.28);
-        }
-        .game-card.theme-maomao .stage-badge {
-            background: rgba(201, 59, 43, 0.35);
-            border-color: rgba(251, 191, 36, 0.75);
-            color: #fef3c7;
-        }
-
-        /* NEW 小角標 */
-        .new-badge {
-            position: absolute;
-            top: 10px;
-            right: -24px;
-            background: linear-gradient(90deg, #dc2626 0%, #f59e0b 100%);
-            color: #fff;
-            font-size: 9px;
-            font-weight: 900;
-            letter-spacing: 0.08em;
-            padding: 3px 26px;
-            transform: rotate(38deg);
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-            z-index: 2;
-        }
-
-        /* 通關紀錄小徽章 */
-        .record-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            font-size: 10px;
-            font-weight: 800;
-            color: #bae6fd;
-            background: rgba(15, 23, 42, 0.65);
-            border: 1px solid rgba(56, 189, 248, 0.38);
-            padding: 2px 8px;
-            border-radius: 999px;
-            min-height: 20px;
-        }
-        .record-badge.empty {
-            display: none;
-        }
         }
 
         @media (min-width: 1024px) {
@@ -280,41 +272,86 @@
             }
         }
 
-        /* 單張玻璃擬態遊戲卡 */
+        /* 玻璃擬態遊戲卡片 */
         .game-card {
             position: relative;
             background: var(--card-bg);
             border: 1.5px solid var(--card-border);
             border-radius: 22px;
-            padding: 14px 12px 12px;
+            padding: 14px 11px 12px;
             display: flex;
             flex-direction: column;
             align-items: center;
             text-align: center;
-            gap: 8px;
+            gap: 6px;
             backdrop-filter: blur(12px);
             -webkit-backdrop-filter: blur(12px);
-            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.14);
             transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
             overflow: hidden;
-        }
-
-        .game-card::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14), transparent 60%);
-            pointer-events: none;
+            cursor: pointer;
         }
 
         .game-card:hover {
             transform: translateY(-3px);
             border-color: var(--gold);
-            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42), 0 0 18px var(--cyan-glow);
+            box-shadow: 0 14px 32px rgba(0, 0, 0, 0.44), 0 0 18px var(--cyan-glow);
         }
 
         .game-card:active {
             transform: scale(0.985);
+        }
+
+        /* 7 款遊戲專屬主題配色 */
+        .theme-whac { border-color: rgba(34, 211, 238, 0.58); }
+        .theme-jump { border-color: rgba(56, 189, 248, 0.58); }
+        .theme-suika { border-color: rgba(251, 191, 36, 0.62); }
+        .theme-memory { border-color: rgba(167, 139, 250, 0.62); }
+
+        .theme-maomao {
+            border-color: rgba(212, 160, 23, 0.85);
+            background: linear-gradient(165deg, rgba(16, 78, 52, 0.78) 0%, rgba(58, 22, 24, 0.82) 100%);
+        }
+        .theme-maomao .stage-badge {
+            background: rgba(201, 59, 43, 0.42);
+            border-color: rgba(251, 191, 36, 0.75);
+            color: #fef3c7;
+        }
+
+        .theme-frieren {
+            border-color: rgba(244, 184, 198, 0.78);
+            background: linear-gradient(165deg, rgba(30, 58, 138, 0.78) 0%, rgba(131, 24, 67, 0.52) 58%, rgba(120, 53, 15, 0.45) 100%);
+        }
+        .theme-frieren .stage-badge {
+            background: rgba(103, 232, 249, 0.24);
+            border-color: rgba(249, 168, 212, 0.82);
+            color: #fdf2f8;
+        }
+
+        .theme-tetris {
+            border-color: rgba(129, 140, 248, 0.78);
+            background: linear-gradient(165deg, rgba(14, 116, 144, 0.62) 0%, rgba(67, 56, 202, 0.65) 58%, rgba(30, 27, 75, 0.82) 100%);
+        }
+        .theme-tetris .stage-badge {
+            background: rgba(168, 85, 247, 0.34);
+            border-color: rgba(253, 224, 71, 0.78);
+            color: #fef9c3;
+        }
+
+        /* NEW 斜角標 */
+        .new-badge {
+            position: absolute;
+            top: 10px;
+            right: -25px;
+            background: linear-gradient(90deg, #dc2626 0%, #f59e0b 100%);
+            color: #fff;
+            font-size: 9px;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            padding: 3px 28px;
+            transform: rotate(38deg);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.38);
+            z-index: 2;
         }
 
         .stage-badge {
@@ -325,12 +362,12 @@
             border: 1px solid rgba(251, 191, 36, 0.55);
             padding: 2px 9px;
             border-radius: 999px;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.03em;
         }
 
         .card-icon {
-            width: 78px;
-            height: 78px;
+            width: 76px;
+            height: 76px;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -340,15 +377,59 @@
 
         .card-title {
             margin: 0;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 900;
             color: #ffffff;
             line-height: 1.25;
         }
 
+        /* 進度徽章區（星星 + 無盡模式狀態） */
+        .progress-badges {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-height: 20px;
+        }
+
+        .record-badge {
+            display: inline-flex;
+            align-items: center;
+            font-size: 10px;
+            font-weight: 800;
+            color: #fde047;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .inf-badge {
+            display: inline-flex;
+            align-items: center;
+            font-size: 9.5px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
+
+        .inf-badge.unlocked {
+            color: #ecfdf5;
+            background: rgba(5, 150, 105, 0.55);
+            border: 1px solid rgba(110, 231, 183, 0.7);
+        }
+
+        .inf-badge.locked {
+            color: #cbd5e1;
+            background: rgba(15, 23, 42, 0.58);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+        }
+
         .card-desc {
             margin: 0;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 500;
             color: var(--text-muted);
             line-height: 1.35;
@@ -362,20 +443,19 @@
             width: 100%;
             display: flex;
             flex-direction: column;
-            gap: 6px;
+            gap: 5px;
             margin-top: auto;
             padding-top: 4px;
         }
 
-        /* 主按鈕：開始遊玩 */
         .btn-play {
             width: 100%;
             border: 2px solid #fff8d6;
             border-radius: 14px;
-            padding: 10px 12px;
-            font-size: 14px;
+            padding: 9px 10px;
+            font-size: 13.5px;
             font-weight: 900;
-            letter-spacing: 0.05em;
+            letter-spacing: 0.04em;
             color: #451a03;
             background: linear-gradient(180deg, #fde68a 0%, #fbbf24 100%);
             box-shadow: 0 4px 0 var(--gold-dark), 0 8px 16px var(--gold-glow);
@@ -388,7 +468,6 @@
             box-shadow: 0 2px 0 var(--gold-dark);
         }
 
-        /* 次要連結：單獨開啟 */
         .btn-direct {
             display: inline-flex;
             align-items: center;
@@ -405,7 +484,7 @@
 
         .btn-direct:hover,
         .btn-direct:active {
-            background: rgba(56, 189, 248, 0.15);
+            background: rgba(56, 189, 248, 0.18);
             color: #e0f2fe;
         }
 
@@ -414,9 +493,9 @@
             text-align: center;
             font-size: 11.5px;
             line-height: 1.5;
-            color: rgba(203, 213, 225, 0.85);
-            background: rgba(11, 18, 36, 0.55);
-            border: 1px solid rgba(56, 189, 248, 0.22);
+            color: rgba(226, 232, 240, 0.88);
+            background: rgba(11, 18, 36, 0.62);
+            border: 1px solid rgba(56, 189, 248, 0.25);
             border-radius: 14px;
             padding: 10px 14px;
             backdrop-filter: blur(6px);
@@ -430,7 +509,7 @@
             position: fixed;
             inset: 0;
             z-index: 100;
-            background: #0b1224;
+            background: #070d1f;
             display: flex;
             flex-direction: column;
             width: 100%;
@@ -438,7 +517,7 @@
             opacity: 0;
             pointer-events: none;
             transform: translateY(18px);
-            transition: opacity 0.26s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .player-overlay.is-open {
@@ -455,7 +534,7 @@
             padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) 8px calc(10px + var(--safe-left));
             background: linear-gradient(180deg, #162447 0%, #0f172a 100%);
             border-bottom: 2px solid rgba(251, 191, 36, 0.55);
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
             flex-shrink: 0;
         }
 
@@ -465,7 +544,7 @@
             justify-content: center;
             gap: 4px;
             border: 1.5px solid rgba(251, 191, 36, 0.65);
-            background: rgba(30, 41, 59, 0.9);
+            background: rgba(30, 41, 59, 0.92);
             color: #fef3c7;
             font-size: 12px;
             font-weight: 800;
@@ -474,12 +553,6 @@
             cursor: pointer;
             text-decoration: none;
             white-space: nowrap;
-            transition: transform 0.1s ease, background 0.15s ease;
-        }
-
-        .toolbar-btn:active {
-            transform: scale(0.95);
-            background: rgba(56, 189, 248, 0.22);
         }
 
         .toolbar-btn.back {
@@ -501,69 +574,32 @@
             margin: 0;
         }
 
-        .toolbar-actions {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            flex-shrink: 0;
-        }
-
         .player-frame {
             flex: 1;
             width: 100%;
             height: 100%;
             border: none;
-            background: #0b1224;
+            background: #070d1f;
             padding-bottom: var(--safe-bottom);
         }
 
-        /* 隱藏捲動條（當播放器開啟時） */
         body.no-scroll {
             overflow: hidden;
         }
     </style>
-<!-- iPhone 主畫面圖示與標題設定 -->
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="魔物國大廳" />
-
-<!-- 一般瀏覽器分頁小圖示 (SVG) -->
-<link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231e2959'/%3E%3Cstop offset='100%25' stop-color='%230b1026'/%3E%3C/linearGradient%3E%3CradialGradient id='slime' cx='40%25' cy='35%25' r='65%25'%3E%3Cstop offset='0%25' stop-color='%237fe8ff'/%3E%3Cstop offset='55%25' stop-color='%2333b5e5'/%3E%3Cstop offset='100%25' stop-color='%231572a1'/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23bg)'/%3E%3Ccircle cx='90' cy='90' r='70' fill='none' stroke='%23ffd166' stroke-width='2' stroke-opacity='0.35'/%3E%3Cpath d='M36 112 C36 62, 62 46, 90 46 C118 46, 144 62, 144 112 C144 132, 122 140, 90 140 C58 140, 36 132, 36 112 Z' fill='url(%23slime)' stroke='%23e0f7ff' stroke-width='3'/%3E%3Cellipse cx='65' cy='76' rx='12' ry='7' transform='rotate(-25 65 76)' fill='%23ffffff' fill-opacity='0.65'/%3E%3Cpath d='M62 103 Q72 95 80 103' fill='none' stroke='%230a2540' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M100 103 Q108 95 118 103' fill='none' stroke='%230a2540' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='56' cy='112' r='6' fill='%23ff8fa3' fill-opacity='0.6'/%3E%3Ccircle cx='124' cy='112' r='6' fill='%23ff8fa3' fill-opacity='0.6'/%3E%3C/svg%3E" />
-
-<!-- 自動將 SVG 轉成 180x180 PNG 給 iPhone 主畫面 (apple-touch-icon) -->
-<script>
-  (function () {
-    const svgIcon = document.getElementById('favicon').href;
-    const img = new Image();
-    img.onload = function () {
-      const canvas = document.createElement('canvas');
-      canvas.width = 180;
-      canvas.height = 180;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, 180, 180);
-      const link = document.createElement('link');
-      link.rel = 'apple-touch-icon';
-      link.sizes = '180x180';
-      link.href = canvas.toDataURL('image/png');
-      document.head.appendChild(link);
-    };
-    img.src = svgIcon;
-  })();
-</script>
 </head>
 <body>
 
-    <!-- 背景光暈與動態魔法粒子 -->
-    <div class="magic-halo"></div>
+    <!-- 魔法陣光暈與飄浮粒子 -->
+    <div class="magic-halo" aria-hidden="true"></div>
+    <div class="magic-circle" aria-hidden="true"></div>
     <div class="magic-bg" id="magic-bg" aria-hidden="true"></div>
 
-    <!-- 主大廳介面 -->
     <div class="hub-container">
-        <!-- 頂部 Emblem 與標題 -->
         <header class="hub-header">
             <div class="emblem-wrap" aria-hidden="true">
                 <!-- 純 SVG 利姆路史萊姆徽章 -->
-                <svg viewBox="0 0 100 100" width="60" height="60">
+                <svg viewBox="0 0 100 100" width="58" height="58">
                     <defs>
                         <radialGradient id="rimuruEmblemGrad" cx="35%" cy="30%" r="70%">
                             <stop offset="0%" stop-color="#e0f7ff"/>
@@ -571,17 +607,11 @@
                             <stop offset="100%" stop-color="#0284c7"/>
                         </radialGradient>
                     </defs>
-                    <!-- 頂部小金冠 -->
                     <path d="M36,24 L32,12 L43,18 L50,9 L57,18 L68,12 L64,24 Z" fill="#fbbf24" stroke="#92400e" stroke-width="2" stroke-linejoin="round"/>
-                    <!-- 史萊姆果凍身體 -->
                     <path d="M12,73 C10,41 28,23 50,23 C72,23 90,41 88,73 C86,87 70,92 50,92 C30,92 14,87 12,73 Z" fill="url(#rimuruEmblemGrad)" stroke="#0369a1" stroke-width="3"/>
-                    <!-- 水潤反光 -->
                     <ellipse cx="36" cy="39" rx="11" ry="5.5" transform="rotate(-22 36 39)" fill="#ffffff" opacity="0.82"/>
-                    <circle cx="24" cy="50" r="3" fill="#ffffff" opacity="0.65"/>
-                    <!-- 招牌笑眼 -->
                     <path d="M31,59 Q37,53 43,59" fill="none" stroke="#0f172a" stroke-width="3.6" stroke-linecap="round"/>
                     <path d="M57,59 Q63,53 69,59" fill="none" stroke="#0f172a" stroke-width="3.6" stroke-linecap="round"/>
-                    <!-- 腮紅與小嘴 -->
                     <ellipse cx="26" cy="65" rx="5.2" ry="3" fill="#f472b6" opacity="0.65"/>
                     <ellipse cx="74" cy="65" rx="5.2" ry="3" fill="#f472b6" opacity="0.65"/>
                     <path d="M46,67 Q50,71 54,67" fill="none" stroke="#0f172a" stroke-width="2.6" stroke-linecap="round"/>
@@ -589,24 +619,21 @@
             </div>
             <p class="hub-kicker">朱拉・坦派斯特聯邦國</p>
             <h1 class="hub-title">魔物國遊戲大廳</h1>
-            <p class="hub-subtitle">5 款單機離線手機小遊戲合輯</p>
+            <p class="hub-subtitle">7 款單機離線手機小遊戲合輯（含無盡模式）</p>
+            <div class="total-stats-pill" id="total-stats">
+                <span>總星星：<span class="stat-num" id="total-stars">0</span> / 105 ★</span>
+                <span class="stat-cyan">無盡模式解鎖：<span id="total-inf">0</span> / 7</span>
+            </div>
         </header>
 
-        <!-- 遊戲卡片清單 -->
+        <!-- 7 款遊戲卡片網格 -->
         <main class="games-grid">
             <!-- 1. 魔物國打地鼠 -->
-            <article class="game-card theme-whac">
+            <article class="game-card theme-whac" data-src="slime_whac_stages.html" data-title="魔物國打地鼠（轉生史萊姆）" data-stars-key="slime_whac_stars_v1" data-inf-key="slime_whac_infinite_best_v1" data-alt-key="slime_whac_stages_save_v1">
                 <span class="stage-badge">反應・第1～5關</span>
                 <div class="card-icon" aria-hidden="true">
-                    <!-- 純 SVG 史萊姆鑽出洞口與金色魔晶石 -->
-                    <svg viewBox="0 0 100 100" width="76" height="76">
-                        <defs>
-                            <radialGradient id="whacSlime" cx="35%" cy="30%" r="70%">
-                                <stop offset="0%" stop-color="#e0f7ff"/>
-                                <stop offset="55%" stop-color="#22d3ee"/>
-                                <stop offset="100%" stop-color="#0284c7"/>
-                            </radialGradient>
-                        </defs>
+                    <svg viewBox="0 0 100 100" width="74" height="74">
+                        <defs><radialGradient id="whacSlime" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e0f7ff"/><stop offset="55%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#0284c7"/></radialGradient></defs>
                         <ellipse cx="50" cy="76" rx="38" ry="13" fill="#29170b" stroke="#6b4423" stroke-width="3"/>
                         <path d="M22,68 C20,40 34,26 50,26 C66,26 80,40 78,68 C74,74 62,76 50,76 C38,76 26,74 22,68 Z" fill="url(#whacSlime)" stroke="#0369a1" stroke-width="2.5"/>
                         <ellipse cx="38" cy="39" rx="8" ry="4" transform="rotate(-22 38 39)" fill="#ffffff" opacity="0.8"/>
@@ -618,26 +645,23 @@
                     </svg>
                 </div>
                 <h2 class="card-title">魔物國打地鼠</h2>
-                <span class="record-badge empty" data-save-key="slime_whac_stages_save_v1"></span>
-                <p class="card-desc">快狠準敲擊利姆路，閃避紫苑黑暗料理！</p>
+                <div class="progress-badges">
+                    <span class="record-badge">★ 0/15</span>
+                    <span class="inf-badge locked">🔒 無盡</span>
+                </div>
+                <p class="card-desc">敲擊利姆路與夥伴，閃避紫苑黑暗料理！</p>
                 <div class="card-actions">
-                    <button type="button" class="btn-play" data-src="slime_whac_stages.html" data-title="魔物國打地鼠（闖關版）">開始遊玩</button>
+                    <button type="button" class="btn-play">開始遊玩</button>
                     <a class="btn-direct" href="slime_whac_stages.html" target="_blank" rel="noopener">↗ 單獨開啟</a>
                 </div>
             </article>
 
             <!-- 2. 天空大冒險 -->
-            <article class="game-card theme-jump">
+            <article class="game-card theme-jump" data-src="slime_jump_stages.html" data-title="天空大冒險（無盡跳躍）" data-stars-key="slime_jump_stars_v1" data-inf-key="slime_jump_infinite_best_v1">
                 <span class="stage-badge">跳躍・第1～5關</span>
                 <div class="card-icon" aria-hidden="true">
-                    <svg viewBox="0 0 100 100" width="76" height="76">
-                        <defs>
-                            <radialGradient id="jumpSlime" cx="35%" cy="30%" r="70%">
-                                <stop offset="0%" stop-color="#e0f7ff"/>
-                                <stop offset="55%" stop-color="#38bdf8"/>
-                                <stop offset="100%" stop-color="#0284c7"/>
-                            </radialGradient>
-                        </defs>
+                    <svg viewBox="0 0 100 100" width="74" height="74">
+                        <defs><radialGradient id="jumpSlime" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#e0f7ff"/><stop offset="55%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/></radialGradient></defs>
                         <path d="M27,46 Q8,32 10,54 Q18,56 26,52 Z" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
                         <path d="M73,46 Q92,32 90,54 Q82,56 74,52 Z" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
                         <path d="M25,52 C23,30 35,18 50,18 C65,18 77,30 75,52 C74,62 63,65 50,65 C37,65 26,62 25,52 Z" fill="url(#jumpSlime)" stroke="#0369a1" stroke-width="2.5"/>
@@ -646,50 +670,52 @@
                         <circle cx="59" cy="43" r="3" fill="#0f172a"/>
                         <path d="M46,50 Q50,54 54,50" fill="none" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
                         <path d="M18,84 C12,84 12,73 22,73 C25,65 40,65 44,72 C52,65 68,66 71,73 C82,73 84,84 76,84 Z" fill="#f0f9ff" stroke="#38bdf8" stroke-width="2.5"/>
-                        <path d="M22,22 L23.8,26 L28,27.5 L23.8,29 L22,33 L20.2,29 L16,27.5 L20.2,26 Z" fill="#fbbf24"/>
                     </svg>
                 </div>
                 <h2 class="card-title">天空大冒險</h2>
-                <span class="record-badge empty" data-save-key="slime_jump_stages_save_v1"></span>
+                <div class="progress-badges">
+                    <span class="record-badge">★ 0/15</span>
+                    <span class="inf-badge locked">🔒 無盡</span>
+                </div>
                 <p class="card-desc">左右滑動跳躍雲端，衝破星之極境！</p>
                 <div class="card-actions">
-                    <button type="button" class="btn-play" data-src="slime_jump_stages.html" data-title="天空大冒險（闖關版）">開始遊玩</button>
+                    <button type="button" class="btn-play">開始遊玩</button>
                     <a class="btn-direct" href="slime_jump_stages.html" target="_blank" rel="noopener">↗ 單獨開啟</a>
                 </div>
             </article>
 
             <!-- 3. 魔物國進化合成 -->
-            <article class="game-card theme-suika">
+            <article class="game-card theme-suika" data-src="slime_suika_stages.html" data-title="魔物國進化合成（合成大西瓜）" data-stars-key="slime_suika_stars_v1" data-inf-key="slime_suika_infinite_best_v1">
                 <span class="stage-badge">益智・第1～5關</span>
                 <div class="card-icon" aria-hidden="true">
-                    <svg viewBox="0 0 100 100" width="76" height="76">
+                    <svg viewBox="0 0 100 100" width="74" height="74">
                         <circle cx="54" cy="56" r="34" fill="rgba(251,191,36,0.18)"/>
                         <circle cx="27" cy="34" r="14" fill="#4ade80" stroke="#15803d" stroke-width="2.5"/>
-                        <circle cx="22" cy="30" r="3.5" fill="#dcfce7" opacity="0.9"/>
                         <circle cx="67" cy="24" r="16" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/>
-                        <circle cx="61" cy="18" r="4" fill="#e0f2fe" opacity="0.9"/>
                         <circle cx="54" cy="61" r="26" fill="#2563eb" stroke="#fbbf24" stroke-width="3"/>
                         <ellipse cx="44" cy="49" rx="7.5" ry="4" transform="rotate(-25 44 49)" fill="#bae6fd" opacity="0.85"/>
                         <circle cx="46" cy="61" r="3" fill="#fef08a"/>
                         <circle cx="62" cy="61" r="3" fill="#fef08a"/>
                         <path d="M50,69 Q54,73 58,69" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
-                        <path d="M22,74 L24,80 L30,82 L24,84 L22,90 L20,84 L14,82 L20,80 Z" fill="#fbbf24"/>
                     </svg>
                 </div>
                 <h2 class="card-title">魔物國進化合成</h2>
-                <span class="record-badge empty" data-save-key="slime_suika_stages_save_v1"></span>
-                <p class="card-desc">掉落合併角色球體，震碎魔封石完成目標！</p>
+                <div class="progress-badges">
+                    <span class="record-badge">★ 0/15</span>
+                    <span class="inf-badge locked">🔒 無盡</span>
+                </div>
+                <p class="card-desc">掉落合併角色球體，震碎魔封石！</p>
                 <div class="card-actions">
-                    <button type="button" class="btn-play" data-src="slime_suika_stages.html" data-title="魔物國進化合成（闖關版）">開始遊玩</button>
+                    <button type="button" class="btn-play">開始遊玩</button>
                     <a class="btn-direct" href="slime_suika_stages.html" target="_blank" rel="noopener">↗ 單獨開啟</a>
                 </div>
             </article>
 
             <!-- 4. 魔物國記憶翻牌 -->
-            <article class="game-card theme-memory">
+            <article class="game-card theme-memory" data-src="slime_memory.html" data-title="魔物國記憶翻牌（記憶配對）" data-stars-key="slime_memory_stars_v1" data-inf-key="slime_memory_infinite_best_v1">
                 <span class="stage-badge">記憶・第1～5關</span>
                 <div class="card-icon" aria-hidden="true">
-                    <svg viewBox="0 0 100 100" width="76" height="76">
+                    <svg viewBox="0 0 100 100" width="74" height="74">
                         <g transform="rotate(-12 36 52)">
                             <rect x="16" y="20" width="40" height="58" rx="8" fill="#1e1b4b" stroke="#fbbf24" stroke-width="3"/>
                             <circle cx="36" cy="49" r="12" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="3 2"/>
@@ -702,59 +728,138 @@
                             <circle cx="67" cy="49" r="2" fill="#0f172a"/>
                             <path d="M60,54 Q63,56.5 66,54" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
                         </g>
-                        <path d="M84,18 L85.5,23 L90.5,24.5 L85.5,26 L84,31 L82.5,26 L77.5,24.5 L82.5,23 Z" fill="#fbbf24"/>
                     </svg>
                 </div>
                 <h2 class="card-title">魔物國記憶翻牌</h2>
-                <span class="record-badge empty" data-save-key="slime_memory_save_v1"></span>
-                <p class="card-desc">翻開成對魔法卡片，限時挑戰全角色配對！</p>
+                <div class="progress-badges">
+                    <span class="record-badge">★ 0/15</span>
+                    <span class="inf-badge locked">🔒 無盡</span>
+                </div>
+                <p class="card-desc">翻開成對魔法卡片，限時記憶配對！</p>
                 <div class="card-actions">
-                    <button type="button" class="btn-play" data-src="slime_memory.html" data-title="魔物國記憶翻牌（闖關版）">開始遊玩</button>
+                    <button type="button" class="btn-play">開始遊玩</button>
                     <a class="btn-direct" href="slime_memory.html" target="_blank" rel="noopener">↗ 單獨開啟</a>
                 </div>
             </article>
 
             <!-- 5. 藥師少女的獨語：貓貓打羅漢 -->
-            <article class="game-card theme-maomao">
-                <span class="new-badge">NEW</span>
+            <article class="game-card theme-maomao" data-src="maomao_drum.html" data-title="藥師少女的獨語：貓貓打羅漢" data-stars-key="maomao_drum_stars_v1" data-inf-key="maomao_drum_infinite_best_v1">
                 <span class="stage-badge">節奏・第1～5關</span>
                 <div class="card-icon" aria-hidden="true">
-                    <!-- 純 SVG 古風朱紅太鼓、藥杵鼓棒、貓貓綠髮髻與單片眼鏡 -->
-                    <svg viewBox="0 0 100 100" width="76" height="76">
-                        <!-- 貓貓雙丸子頭與翠綠髮飾剪影 -->
+                    <svg viewBox="0 0 100 100" width="74" height="74">
                         <circle cx="34" cy="22" r="8" fill="#1b4332" stroke="#d4a017" stroke-width="1.5"/>
                         <circle cx="66" cy="22" r="8" fill="#1b4332" stroke="#d4a017" stroke-width="1.5"/>
                         <path d="M32,32 Q50,14 68,32" fill="#2d6a4f" stroke="#d4a017" stroke-width="1.5"/>
                         <circle cx="34" cy="17" r="2.2" fill="#e63946"/>
                         <circle cx="66" cy="17" r="2.2" fill="#e63946"/>
-                        <!-- 古風朱紅太鼓 -->
                         <circle cx="50" cy="60" r="27" fill="#c93b2b" stroke="#fbbf24" stroke-width="3.5"/>
                         <circle cx="50" cy="60" r="19" fill="#faf4e6" stroke="#8e2318" stroke-width="2.5"/>
-                        <!-- 兩根交叉藥杵／鼓棒 -->
-                        <g stroke="#5c3a21" stroke-width="1.5">
-                            <line x1="22" y1="38" x2="72" y2="82" stroke="#b08968" stroke-width="5.5" stroke-linecap="round"/>
-                            <circle cx="22" cy="38" r="4.5" fill="#d4a373"/>
-                            <line x1="78" y1="38" x2="28" y2="82" stroke="#b08968" stroke-width="5.5" stroke-linecap="round"/>
-                            <circle cx="78" cy="38" r="4.5" fill="#d4a373"/>
-                        </g>
-                        <!-- 羅漢小單片眼鏡裝飾 -->
+                        <line x1="22" y1="38" x2="72" y2="82" stroke="#b08968" stroke-width="5.5" stroke-linecap="round"/>
+                        <circle cx="22" cy="38" r="4.5" fill="#d4a373"/>
+                        <line x1="78" y1="38" x2="28" y2="82" stroke="#b08968" stroke-width="5.5" stroke-linecap="round"/>
+                        <circle cx="78" cy="38" r="4.5" fill="#d4a373"/>
                         <circle cx="79" cy="24" r="6.5" fill="rgba(224,242,254,0.65)" stroke="#fbbf24" stroke-width="2"/>
                         <path d="M85.5,24 Q90,34 86,42" fill="none" stroke="#fbbf24" stroke-width="1.4"/>
                     </svg>
                 </div>
                 <h2 class="card-title">貓貓打羅漢</h2>
-                <span class="record-badge empty" data-save-key="maomao_drum_save_v1"></span>
-                <p class="card-desc">跟著古風節奏敲鼓，讓生父羅漢物理冷靜！</p>
+                <div class="progress-badges">
+                    <span class="record-badge">★ 0/15</span>
+                    <span class="inf-badge locked">🔒 無盡</span>
+                </div>
+                <p class="card-desc">跟著古風節奏敲鼓，讓羅漢物理冷靜！</p>
                 <div class="card-actions">
-                    <button type="button" class="btn-play" data-src="maomao_drum.html" data-title="藥師少女的獨語：貓貓打羅漢">開始遊玩</button>
+                    <button type="button" class="btn-play">開始遊玩</button>
                     <a class="btn-direct" href="maomao_drum.html" target="_blank" rel="noopener">↗ 單獨開啟</a>
+                </div>
+            </article>
+
+            <!-- 6. 葬送的芙莉蓮：魔法馬車大狂奔 -->
+            <article class="game-card theme-frieren" data-src="frieren_racer.html" data-title="葬送的芙莉蓮：魔法馬車大狂奔" data-stars-key="frieren_racer_stars_v1" data-inf-key="frieren_racer_infinite_best_v1">
+                <span class="new-badge">NEW</span>
+                <span class="stage-badge">飆速・第1～5關</span>
+                <div class="card-icon" aria-hidden="true">
+                    <!-- 純 SVG 芙莉蓮銀色雙馬尾 + 發光法杖 + 魔法馬車／寶箱怪元素 -->
+                    <svg viewBox="0 0 100 100" width="74" height="74">
+                        <circle cx="50" cy="48" r="36" fill="rgba(103,232,249,0.16)" stroke="#f9a8d4" stroke-width="1.5" stroke-dasharray="4 3"/>
+                        <!-- 魔法馬車底盤與金輪 -->
+                        <rect x="18" y="64" width="46" height="18" rx="6" fill="#78350f" stroke="#fde047" stroke-width="2.2"/>
+                        <circle cx="26" cy="83" r="7" fill="#451a03" stroke="#fde047" stroke-width="2.2"/>
+                        <circle cx="56" cy="83" r="7" fill="#451a03" stroke="#fde047" stroke-width="2.2"/>
+                        <!-- 芙莉蓮銀色雙馬尾與頭 -->
+                        <path d="M28,44 Q16,52 20,62" fill="none" stroke="#f1f5f9" stroke-width="6" stroke-linecap="round"/>
+                        <path d="M54,44 Q66,52 62,62" fill="none" stroke="#f1f5f9" stroke-width="6" stroke-linecap="round"/>
+                        <path d="M28,64 L54,64 L48,48 L34,48 Z" fill="#f8fafc" stroke="#fde047" stroke-width="1.8"/>
+                        <circle cx="41" cy="38" r="13" fill="#ffe4d6" stroke="#94a3b8" stroke-width="1.6"/>
+                        <path d="M28,36 C30,22 52,22 54,36 C49,29 33,29 28,36 Z" fill="#f1f5f9"/>
+                        <circle cx="36.5" cy="40" r="2" fill="#0f766e"/>
+                        <circle cx="45.5" cy="40" r="2" fill="#0f766e"/>
+                        <!-- 發光法杖 -->
+                        <line x1="68" y1="68" x2="68" y2="20" stroke="#92400e" stroke-width="3" stroke-linecap="round"/>
+                        <circle cx="68" cy="18" r="6.5" fill="#ef4444" stroke="#fde047" stroke-width="2"/>
+                        <!-- 小寶箱怪裝飾 -->
+                        <rect x="70" y="64" width="22" height="17" rx="4" fill="#92400e" stroke="#fde047" stroke-width="1.8"/>
+                        <line x1="70" y1="71" x2="92" y2="71" stroke="#0f172a" stroke-width="3"/>
+                        <circle cx="77" cy="68" r="1.5" fill="#ef4444"/>
+                        <circle cx="85" cy="68" r="1.5" fill="#ef4444"/>
+                    </svg>
+                </div>
+                <h2 class="card-title">魔法馬車大狂奔</h2>
+                <div class="progress-badges">
+                    <span class="record-badge">★ 0/15</span>
+                    <span class="inf-badge locked">🔒 無盡</span>
+                </div>
+                <p class="card-desc">閃避寶箱怪與巨石，收集魔法書衝向恩德！</p>
+                <div class="card-actions">
+                    <button type="button" class="btn-play">開始遊玩</button>
+                    <a class="btn-direct" href="frieren_racer.html" target="_blank" rel="noopener">↗ 單獨開啟</a>
+                </div>
+            </article>
+
+            <!-- 7. 轉生史萊姆：魔素方塊 -->
+            <article class="game-card theme-tetris" data-src="slime_tetris.html" data-title="轉生史萊姆：魔素方塊" data-stars-key="slime_tetris_stars_v1" data-inf-key="slime_tetris_infinite_best_v1">
+                <span class="new-badge">NEW</span>
+                <span class="stage-badge">消除・第1～5關</span>
+                <div class="card-icon" aria-hidden="true">
+                    <!-- 純 SVG 果凍俄羅斯方塊與可愛史萊姆豆豆眼 -->
+                    <svg viewBox="0 0 100 100" width="74" height="74">
+                        <!-- T 型紫苑紫果凍塊 -->
+                        <g stroke="#e9d5ff" stroke-width="1.8">
+                            <rect x="38" y="18" width="24" height="24" rx="6" fill="#a855f7"/>
+                            <rect x="14" y="42" width="24" height="24" rx="6" fill="#a855f7"/>
+                            <rect x="38" y="42" width="24" height="24" rx="6" fill="#a855f7"/>
+                            <rect x="62" y="42" width="24" height="24" rx="6" fill="#a855f7"/>
+                        </g>
+                        <!-- 底部利姆路藍 I 型果凍條 -->
+                        <g stroke="#bae6fd" stroke-width="1.8">
+                            <rect x="14" y="68" width="24" height="20" rx="6" fill="#38bdf8"/>
+                            <rect x="38" y="68" width="24" height="20" rx="6" fill="#38bdf8"/>
+                            <rect x="62" y="68" width="24" height="20" rx="6" fill="#38bdf8"/>
+                        </g>
+                        <!-- 中央史萊姆豆豆眼與微笑 -->
+                        <circle cx="46" cy="54" r="2.2" fill="#0f172a"/>
+                        <circle cx="54" cy="54" r="2.2" fill="#0f172a"/>
+                        <path d="M47,59 Q50,62 53,59" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/>
+                        <!-- 水潤反光 -->
+                        <ellipse cx="46" cy="24" rx="5" ry="2.2" fill="#ffffff" opacity="0.7"/>
+                    </svg>
+                </div>
+                <h2 class="card-title">魔素方塊</h2>
+                <div class="progress-badges">
+                    <span class="record-badge">★ 0/15</span>
+                    <span class="inf-badge locked">🔒 無盡</span>
+                </div>
+                <p class="card-desc">排列 Q 彈果凍史萊姆方塊，連消拚高分！</p>
+                <div class="card-actions">
+                    <button type="button" class="btn-play">開始遊玩</button>
+                    <a class="btn-direct" href="slime_tetris.html" target="_blank" rel="noopener">↗ 單獨開啟</a>
                 </div>
             </article>
         </main>
 
         <!-- 頁尾說明 -->
         <footer class="hub-footer">
-            提示：將 <strong>index.html</strong> 與 5 款遊戲檔案放在同一資料夾即可離線或上傳 GitHub Pages 遊玩。
+            所有進度皆保存在本機瀏覽器，支援離線遊玩。
         </footer>
     </div>
 
@@ -763,10 +868,7 @@
         <div class="player-toolbar">
             <button type="button" class="toolbar-btn back" id="btn-back" aria-label="返回大廳">← 返回大廳</button>
             <h2 class="toolbar-title" id="player-title">遊戲載入中...</h2>
-            <div class="toolbar-actions">
-                <button type="button" class="toolbar-btn" id="btn-reload" aria-label="重新開始" title="重新開始">↻ 重新開始</button>
-                <a class="toolbar-btn" id="btn-fullscreen" href="#" target="_blank" rel="noopener" aria-label="全螢幕開啟" title="在新分頁開啟此遊戲">↗ 全螢幕</a>
-            </div>
+            <a class="toolbar-btn" id="btn-fullscreen" href="#" target="_blank" rel="noopener" aria-label="全螢幕開啟">↗ 全螢幕</a>
         </div>
         <iframe class="player-frame" id="player-frame" title="魔物國遊戲視窗" allow="autoplay; fullscreen"></iframe>
     </section>
@@ -778,13 +880,11 @@
         (function initMagicParticles() {
             const layer = document.getElementById('magic-bg');
             if (!layer) return;
-            const colors = ['#38bdf8', '#fbbf24', '#7dd3fc', '#a78bfa'];
-            const count = 18;
-
-            for (let i = 0; i < count; i++) {
+            const colors = ['#38bdf8', '#fbbf24', '#f472b6', '#a78bfa'];
+            for (let i = 0; i < 20; i++) {
                 const orb = document.createElement('div');
                 orb.className = 'magic-orb';
-                const size = 4 + Math.random() * 10;
+                const size = 4 + Math.random() * 9;
                 const color = colors[i % colors.length];
                 orb.style.width = size + 'px';
                 orb.style.height = size + 'px';
@@ -798,19 +898,78 @@
         })();
 
         /* =========================================================
-           2. 內嵌播放器控制邏輯
+           2. 讀取 7 款遊戲的 localStorage 星數與無盡模式解鎖狀態
+        ========================================================= */
+        function parseStarsData(raw) {
+            if (!raw) return { total: 0, stage5Cleared: false };
+            try {
+                const data = JSON.parse(raw);
+                let total = 0;
+                let stage5Cleared = false;
+
+                if (Array.isArray(data)) {
+                    data.forEach((v, idx) => {
+                        const n = Number(v) || 0;
+                        total += n;
+                        if (idx === 4 && n >= 1) stage5Cleared = true;
+                    });
+                } else if (data && typeof data === 'object') {
+                    // 支援舊版 { maxUnlocked, stars: {1:3,...} } 格式
+                    const obj = (data.stars && typeof data.stars === 'object') ? data.stars : data;
+                    Object.entries(obj).forEach(([k, v]) => {
+                        const n = Number(v) || 0;
+                        total += n;
+                        if (String(k) === '5' && n >= 1) stage5Cleared = true;
+                    });
+                }
+                return { total: Math.min(15, total), stage5Cleared };
+            } catch (e) {
+                return { total: 0, stage5Cleared: false };
+            }
+        }
+
+        function refreshAllProgress() {
+            let grandTotalStars = 0;
+            let grandTotalInf = 0;
+
+            document.querySelectorAll('.game-card[data-stars-key]').forEach((card) => {
+                const starsKey = card.getAttribute('data-stars-key');
+                const altKey = card.getAttribute('data-alt-key');
+                const raw = localStorage.getItem(starsKey) || (altKey ? localStorage.getItem(altKey) : null);
+                const { total, stage5Cleared } = parseStarsData(raw);
+
+                grandTotalStars += total;
+                if (stage5Cleared) grandTotalInf++;
+
+                const recBadge = card.querySelector('.record-badge');
+                if (recBadge) recBadge.textContent = `★ ${total}/15`;
+
+                const infBadge = card.querySelector('.inf-badge');
+                if (infBadge) {
+                    if (stage5Cleared) {
+                        infBadge.className = 'inf-badge unlocked';
+                        infBadge.textContent = '∞ 已解鎖';
+                    } else {
+                        infBadge.className = 'inf-badge locked';
+                        infBadge.textContent = '🔒 無盡';
+                    }
+                }
+            });
+
+            document.getElementById('total-stars').textContent = grandTotalStars;
+            document.getElementById('total-inf').textContent = grandTotalInf;
+        }
+
+        /* =========================================================
+           3. 內嵌播放器控制邏輯
         ========================================================= */
         const overlay = document.getElementById('player-overlay');
         const frame = document.getElementById('player-frame');
         const titleEl = document.getElementById('player-title');
         const btnBack = document.getElementById('btn-back');
-        const btnReload = document.getElementById('btn-reload');
         const btnFullscreen = document.getElementById('btn-fullscreen');
 
-        let currentSrc = '';
-
         function openGame(src, title) {
-            currentSrc = src;
             titleEl.textContent = title;
             btnFullscreen.setAttribute('href', src);
             frame.src = src;
@@ -823,66 +982,24 @@
             overlay.classList.remove('is-open');
             overlay.setAttribute('aria-hidden', 'true');
             document.body.classList.remove('no-scroll');
-            // 清除 iframe src 以立即停止遊戲背景音效與迴圈
-            setTimeout(() => {
-                if (!overlay.classList.contains('is-open')) {
-                    frame.src = 'about:blank';
-                    currentSrc = '';
-                }
-            }, 220);
-            refreshRecordBadges();
+            // 立即清空 iframe src 以停止遊戲音效與迴圈
+            frame.src = 'about:blank';
+            refreshAllProgress();
         }
 
-        function refreshRecordBadges() {
-            document.querySelectorAll('.record-badge[data-save-key]').forEach((badge) => {
-                const key = badge.getAttribute('data-save-key');
-                try {
-                    const raw = localStorage.getItem(key);
-                    if (!raw) {
-                        badge.classList.add('empty');
-                        return;
-                    }
-                    const data = JSON.parse(raw);
-                    let totalStars = 0;
-                    if (data && data.stars && typeof data.stars === 'object') {
-                        Object.values(data.stars).forEach((v) => {
-                            const n = Number(v);
-                            if (!Number.isNaN(n)) totalStars += n;
-                        });
-                    }
-                    const cleared = data && (data.maxCleared || (data.maxUnlocked ? data.maxUnlocked - 1 : 0));
-                    if (totalStars > 0) {
-                        badge.textContent = `★ ${totalStars}/15`;
-                        badge.classList.remove('empty');
-                    } else if (cleared > 0) {
-                        badge.textContent = `已破 ${cleared}/5 關`;
-                        badge.classList.remove('empty');
-                    } else {
-                        badge.classList.add('empty');
-                    }
-                } catch (e) {
-                    badge.classList.add('empty');
-                }
-            });
-        }
+        document.querySelectorAll('.game-card').forEach((card) => {
+            const src = card.getAttribute('data-src');
+            const title = card.getAttribute('data-title');
 
-        function reloadGame() {
-            if (!currentSrc) return;
-            frame.src = currentSrc;
-        }
-
-        // 綁定每張卡片的「開始遊玩」按鈕
-        document.querySelectorAll('.btn-play').forEach((btn) => {
-            btn.addEventListener('click', () => {
-                const src = btn.getAttribute('data-src');
-                const title = btn.getAttribute('data-title');
+            card.addEventListener('click', (e) => {
+                // 點擊「↗ 單獨開啟」連結時交由瀏覽器開新分頁
+                if (e.target.closest('.btn-direct')) return;
                 openGame(src, title);
             });
         });
 
         btnBack.addEventListener('click', closeGame);
-        btnReload.addEventListener('click', reloadGame);
-        refreshRecordBadges();
+        refreshAllProgress();
     </script>
 </body>
 </html>
